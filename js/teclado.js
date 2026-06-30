@@ -37,6 +37,15 @@ export class Teclado {
 
   // execListEl: the exec-mode teclado list element
   // newlyConsumedFrom: index where consumption started this step (for yellow highlight)
+  setItems(values) {
+    this.#items = [];
+    this.#listEl.innerHTML = '';
+    for (const val of values) {
+      this.addItem();
+      this.#items[this.#items.length - 1].input.value = val;
+    }
+  }
+
   renderExecMode(execListEl, values, consumedUpTo, newlyConsumedFrom) {
     execListEl.innerHTML = '';
     values.forEach((val, i) => {

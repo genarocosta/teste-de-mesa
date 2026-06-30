@@ -6,6 +6,7 @@ import { Controls } from './controls.js';
 import { tokenize } from './lexer.js';
 import { parse }  from './parser.js';
 import { execute } from './executor.js';
+import { EXEMPLOS } from './exemplos.js';
 
 // DOM refs
 const modoEdicao    = document.getElementById('modo-edicao');
@@ -15,6 +16,10 @@ const bannerError   = document.getElementById('banner-error');
 const btnExecutar   = document.getElementById('btn-executar');
 const btnEditar     = document.getElementById('btn-editar');
 const btnAddEntrada = document.getElementById('btn-add-entrada');
+const btnExemplos        = document.getElementById('btn-exemplos');
+const overlayExemplos    = document.getElementById('overlay-exemplos');
+const exemplosList       = document.getElementById('exemplos-lista');
+const btnFecharExemplos  = document.getElementById('btn-fechar-exemplos');
 
 // Editor (edit mode)
 const editor = new Editor(document.getElementById('editor-container'));
@@ -182,3 +187,79 @@ function hideBanner() {
   bannerError.classList.add('hidden');
   bannerError.textContent = '';
 }
+
+// ── Exemplos ──────────────────────────────────────────
+
+buildExemploCards();
+
+function buildExemploCards() {
+  const secoes = {};
+  for (const ex of EXEMPLOS) {
+    if (!secoes[ex.secao]) secoes[ex.secao] = [];
+    secoes[ex.secao].push(ex);
+  }
+
+  for (const [secao, lista] of Object.entries(secoes)) {
+    const group = document.createElement('div');
+    group.className = 'exemplos-secao';
+
+    const titulo = document.createElement('div');
+    titulo.className = 'exemplos-secao-titulo';
+    titulo.textContent = secao;
+    group.appendChild(titulo);
+
+    const cards = document.createElement('div');
+    cards.className = 'exemplos-cards';
+
+    for (const ex of lista) {
+      const card = document.createElement('button');
+      card.className = 'exemplo-card';
+
+      const tituloEl = document.createElement('div');
+      tituloEl.className = 'exemplo-card-titulo';
+      tituloEl.textContent = ex.titulo;
+      card.appendChild(tituloEl);
+
+      if (ex.entradas.length > 0) {
+        const entEl = document.createElement('div');
+        entEl.className = 'exemplo-card-entradas';
+        entEl.textContent = 'Entradas: ' + ex.entradas.join(', ');
+        card.appendChild(entEl);
+      }
+
+      card.addEventListener('click', () => loadExemplo(ex));
+      cards.appendChild(card);
+    }
+
+    group.appendChild(cards);
+    exemplosList.appendChild(group);
+  }
+}
+
+function loadExemplo(ex) {
+  overlayExemplos.classList.add('hidden');
+
+  // Return to edit mode if currently in exec mode
+  if (modoEdicao.classList.contains('hidden')) {
+    const execEditorEl = document.getElementById('exec-editor-container');
+    if (execEditor) { execEditor.destroy(); execEditor = null; }
+    execEditorEl.innerHTML = '';
+    modoEdicao.classList.remove('hidden');
+    modoExecucao.classList.add('hidden');
+    controlesExec.classList.add('hidden');
+    btnExecutar.classList.remove('hidden');
+    btnEditar.classList.add('hidden');
+    currentSteps = [];
+    currentInputValues = [];
+  }
+
+  editor.setCode(ex.codigo);
+  teclado.setItems(ex.entradas);
+  hideBanner();
+}
+
+btnExemplos.addEventListener('click', () => overlayExemplos.classList.remove('hidden'));
+btnFecharExemplos.addEventListener('click', () => overlayExemplos.classList.add('hidden'));
+overlayExemplos.addEventListener('click', e => {
+  if (e.target === overlayExemplos) overlayExemplos.classList.add('hidden');
+});
