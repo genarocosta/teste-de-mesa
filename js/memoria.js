@@ -73,20 +73,34 @@ export class Memoria {
   }
 
   #renderTela(steps, currentIdx) {
+    const el = this.#telaEl;
     if (currentIdx < 0 || steps.length === 0) {
-      this.#telaEl.textContent = '';
-      this.#telaEl.className = '';
+      el.textContent = '';
+      el.className = '';
       return;
     }
     const step = steps[currentIdx];
-    this.#telaEl.textContent = step.screenOutput;
-    this.#telaEl.scrollTop = this.#telaEl.scrollHeight;
-
     const prevOutput = currentIdx > 0 ? steps[currentIdx - 1].screenOutput : '';
-    const outputChanged = step.screenOutput !== prevOutput;
+    const current = step.screenOutput;
 
-    this.#telaEl.classList.toggle('tela-changed', outputChanged && !step.isFinal);
-    this.#telaEl.classList.toggle('tela-final', !!step.isFinal);
+    el.innerHTML = '';
+    if (step.isFinal) {
+      el.className = 'tela-final';
+      el.textContent = current;
+    } else if (current !== prevOutput) {
+      el.className = '';
+      const oldSpan = document.createElement('span');
+      oldSpan.textContent = prevOutput;
+      const newSpan = document.createElement('span');
+      newSpan.className = 'tela-new';
+      newSpan.textContent = current.slice(prevOutput.length);
+      el.appendChild(oldSpan);
+      el.appendChild(newSpan);
+    } else {
+      el.className = '';
+      el.textContent = current;
+    }
+    el.scrollTop = el.scrollHeight;
   }
 
   #displayVal(v, varName) {

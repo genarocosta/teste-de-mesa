@@ -184,7 +184,7 @@ button {
   white-space: pre-wrap;
   transition: background 0.15s, color 0.15s;
 }
-#tela-output.tela-changed {
+#tela-output .tela-new {
   background: #fef9c3;
   color: #1e293b;
 }

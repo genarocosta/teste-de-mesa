@@ -138,6 +138,8 @@ export function execute(ast, inputs) {
           }
           case 'input': {
             if (inputIdx >= inputs.length) throw new RuntimeError('Faltam valores no teclado.', ln);
+            const prompt = args[0] !== undefined ? printFmt(args[0]) : '';
+            if (prompt) screen += prompt;
             const val = inputs[inputIdx++];
             addStep(ln, [], `Linha ${ln}: input lê o valor ${fmt(val)} do teclado`);
             return val;
