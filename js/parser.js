@@ -1,0 +1,247 @@
+// js/parser.js
+
+export class ParseError extends Error {
+  constructor(msg, line) {
+    super(msg);
+    this.name = 'ParseError';
+    this.line = line;
+  }
+}
+
+const BUILTINS = new Set(['print', 'input', 'int', 'float', 'str']);
+
+export function parse(tokens) {
+  let pos = 0;
+
+  function peek()          { return tokens[pos]; }
+  function advance()       { return tokens[pos++]; }
+  function check(type, value) {
+    const t = peek();
+    return t.type === type && (value === undefined || t.value === value);
+  }
+  function expect(type, value) {
+    if (!check(type, value)) {
+      const t = peek();
+      const got = t.value !== undefined ? `"${t.value}"` : t.type;
+      const exp = value !== undefined ? `"${value}"` : type;
+      throw new ParseError(`Esperado ${exp}, encontrado ${got}`, t.line);
+    }
+    return advance();
+  }
+  function match(type, value) {
+    if (check(type, value)) { advance(); return true; }
+    return false;
+  }
+  function skipNewlines() { while (check('NEWLINE')) advance(); }
+
+  function parseProgram() {
+    const body = [];
+    skipNewlines();
+    while (!check('EOF')) {
+      body.push(parseStmt());
+      skipNewlines();
+    }
+    return { type: 'Program', body };
+  }
+
+  function parseBlock() {
+    const stmts = [];
+    skipNewlines();
+    while (!check('DEDENT') && !check('EOF')) {
+      stmts.push(parseStmt());
+      skipNewlines();
+    }
+    return { type: 'Block', stmts };
+  }
+
+  function parseStmt() {
+    const t = peek();
+
+    if (t.type === 'KW' && t.value === 'if')    return parseIf();
+    if (t.type === 'KW' && t.value === 'while') return parseWhile();
+
+    return parseAssignOrExpr();
+  }
+
+  function parseIf() {
+    const line = peek().line;
+    expect('KW', 'if');
+    const cond = parseExpr();
+    expect('COLON');
+    expect('NEWLINE');
+    expect('INDENT');
+    const then = parseBlock();
+    expect('DEDENT');
+
+    const elifs = [];
+    while (check('KW', 'elif')) {
+      const elifLine = peek().line;
+      advance();
+      const elifCond = parseExpr();
+      expect('COLON');
+      expect('NEWLINE');
+      expect('INDENT');
+      const elifBody = parseBlock();
+      expect('DEDENT');
+      elifs.push({ cond: elifCond, body: elifBody, line: elifLine });
+    }
+
+    let elseBody = null, elseLine = null;
+    if (check('KW', 'else')) {
+      elseLine = peek().line;
+      advance();
+      expect('COLON');
+      expect('NEWLINE');
+      expect('INDENT');
+      elseBody = parseBlock();
+      expect('DEDENT');
+    }
+
+    return { type: 'If', cond, then, elifs, else: elseBody, elseLine, line };
+  }
+
+  function parseWhile() {
+    const line = peek().line;
+    expect('KW', 'while');
+    const cond = parseExpr();
+    expect('COLON');
+    expect('NEWLINE');
+    expect('INDENT');
+    const body = parseBlock();
+    expect('DEDENT');
+    return { type: 'While', cond, body, line };
+  }
+
+  function parseAssignOrExpr() {
+    const line = peek().line;
+    // Look-ahead: IDENT followed by '='
+    if (check('IDENT') && tokens[pos + 1] && tokens[pos + 1].type === 'OP' && tokens[pos + 1].value === '=') {
+      const name = advance().value;
+      advance(); // consume '='
+      const value = parseExpr();
+      match('NEWLINE');
+      return { type: 'Assign', name, value, line };
+    }
+    const expr = parseExpr();
+    match('NEWLINE');
+    return { type: 'ExprStmt', expr, line };
+  }
+
+  function parseExpr()  { return parseOr(); }
+
+  function parseOr() {
+    let left = parseAnd();
+    while (check('KW', 'or')) {
+      const line = peek().line;
+      advance();
+      left = { type: 'BinOp', op: 'or', left, right: parseAnd(), line };
+    }
+    return left;
+  }
+
+  function parseAnd() {
+    let left = parseNot();
+    while (check('KW', 'and')) {
+      const line = peek().line;
+      advance();
+      left = { type: 'BinOp', op: 'and', left, right: parseNot(), line };
+    }
+    return left;
+  }
+
+  function parseNot() {
+    if (check('KW', 'not')) {
+      const line = peek().line;
+      advance();
+      return { type: 'UnaryOp', op: 'not', operand: parseNot(), line };
+    }
+    return parseCmp();
+  }
+
+  function parseCmp() {
+    let left = parseAdd();
+    const CMP_OPS = ['==', '!=', '<', '>', '<=', '>='];
+    while (check('OP') && CMP_OPS.includes(peek().value)) {
+      const { value: op, line } = advance();
+      left = { type: 'BinOp', op, left, right: parseAdd(), line };
+    }
+    return left;
+  }
+
+  function parseAdd() {
+    let left = parseMul();
+    while (check('OP') && (peek().value === '+' || peek().value === '-')) {
+      const { value: op, line } = advance();
+      left = { type: 'BinOp', op, left, right: parseMul(), line };
+    }
+    return left;
+  }
+
+  function parseMul() {
+    let left = parsePow();
+    while (check('OP') && (peek().value === '*' || peek().value === '/')) {
+      const { value: op, line } = advance();
+      left = { type: 'BinOp', op, left, right: parsePow(), line };
+    }
+    return left;
+  }
+
+  function parsePow() {
+    const base = parseUnary();
+    if (check('OP', '**')) {
+      const line = advance().line;
+      return { type: 'BinOp', op: '**', left: base, right: parsePow(), line }; // right-assoc
+    }
+    return base;
+  }
+
+  function parseUnary() {
+    if (check('OP', '-')) {
+      const line = advance().line;
+      return { type: 'UnaryOp', op: '-', operand: parseUnary(), line };
+    }
+    return parsePrimary();
+  }
+
+  function parsePrimary() {
+    const t = peek();
+
+    if (t.type === 'NUMBER') { advance(); return { type: 'Num', value: t.value, isFloat: t.isFloat, line: t.line }; }
+    if (t.type === 'STRING') { advance(); return { type: 'Str', value: t.value, line: t.line }; }
+    if (t.type === 'BOOL')   { advance(); return { type: 'Bool', value: t.value, line: t.line }; }
+
+    if (t.type === 'LPAREN') {
+      advance();
+      const expr = parseExpr();
+      expect('RPAREN');
+      return expr;
+    }
+
+    if (t.type === 'IDENT') {
+      const name = t.value;
+      const line = t.line;
+      advance();
+
+      // Builtin call
+      if (BUILTINS.has(name) && check('LPAREN')) {
+        advance(); // consume '('
+        const args = [];
+        if (!check('RPAREN')) {
+          args.push(parseExpr());
+          while (match('COMMA')) {
+            if (check('RPAREN')) break;
+            args.push(parseExpr());
+          }
+        }
+        expect('RPAREN');
+        return { type: 'Call', name, args, line };
+      }
+
+      return { type: 'Ident', name, line };
+    }
+
+    throw new ParseError(`Expressão inválida: "${t.value !== undefined ? t.value : t.type}"`, t.line);
+  }
+
+  return parseProgram();
+}

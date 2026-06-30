@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><title>Parser Tests</title>
+<style>body{font-family:monospace;padding:16px}.ok{color:green}.err{color:red}pre{white-space:pre-wrap}</style>
+</head>
+<body><pre id="output">Carregando...</pre>
+<script type="module">
+import { runTests, assertEqual, assert } from './runner.js';
+import { tokenize } from '../js/lexer.js';
+import { parse, ParseError } from '../js/parser.js';
+
+function p(src) { return parse(tokenize(src)); }
+
+runTests([
+  ['parse atribuição simples', () => {
+    const ast = p('x = 5');
+    assertEqual(ast.body[0].type, 'Assign');
+    assertEqual(ast.body[0].name, 'x');
+    assertEqual(ast.body[0].value.type, 'Num');
+    assertEqual(ast.body[0].value.value, 5);
+  }],
+  ['parse expressão binária +', () => {
+    const ast = p('x = a + b');
+    const v = ast.body[0].value;
+    assertEqual(v.type, 'BinOp'); assertEqual(v.op, '+');
+    assertEqual(v.left.type, 'Ident'); assertEqual(v.left.name, 'a');
+  }],
+  ['parse precedência * antes de +', () => {
+    const ast = p('x = 2 + 3 * 4');
+    const v = ast.body[0].value;
+    // Should be BinOp(+, 2, BinOp(*, 3, 4))
+    assertEqual(v.op, '+');
+    assertEqual(v.right.op, '*');
+  }],
+  ['parse ** associa à direita', () => {
+    const ast = p('x = 2 ** 3 ** 2');
+    const v = ast.body[0].value;
+    assertEqual(v.op, '**');
+    assertEqual(v.right.op, '**'); // 2 ** (3 ** 2)
+  }],
+  ['parse if sem else', () => {
+    const src = 'if x:\n    y = 1';
+    const ast = p(src);
+    assertEqual(ast.body[0].type, 'If');
+    assertEqual(ast.body[0].else, null);
+  }],
+  ['parse if com else', () => {
+    const src = 'if x:\n    y = 1\nelse:\n    y = 2';
+    const ast = p(src);
+    assertEqual(ast.body[0].type, 'If');
+    assert(ast.body[0].else !== null, 'else ausente');
+  }],
+  ['parse if com elif', () => {
+    const src = 'if x:\n    y = 1\nelif z:\n    y = 2';
+    const ast = p(src);
+    assertEqual(ast.body[0].elifs.length, 1);
+    assertEqual(ast.body[0].elifs[0].cond.type, 'Ident');
+  }],
+  ['parse while', () => {
+    const src = 'while x > 0:\n    x = x - 1';
+    const ast = p(src);
+    assertEqual(ast.body[0].type, 'While');
+    assertEqual(ast.body[0].cond.op, '>');
+  }],
+  ['parse chamada print', () => {
+    const ast = p('print(x)');
+    assertEqual(ast.body[0].type, 'ExprStmt');
+    assertEqual(ast.body[0].expr.type, 'Call');
+    assertEqual(ast.body[0].expr.name, 'print');
+  }],
+  ['parse chamada input', () => {
+    const ast = p('x = input()');
+    assertEqual(ast.body[0].value.type, 'Call');
+    assertEqual(ast.body[0].value.name, 'input');
+  }],
+  ['parse conversão int()', () => {
+    const ast = p('x = int("42")');
+    assertEqual(ast.body[0].value.name, 'int');
+    assertEqual(ast.body[0].value.args[0].type, 'Str');
+  }],
+  ['parse operador not', () => {
+    const ast = p('x = not y');
+    assertEqual(ast.body[0].value.type, 'UnaryOp');
+    assertEqual(ast.body[0].value.op, 'not');
+  }],
+  ['parse operadores and/or', () => {
+    const ast = p('x = a and b or c');
+    // a and b or c  →  (a and b) or c
+    assertEqual(ast.body[0].value.op, 'or');
+    assertEqual(ast.body[0].value.left.op, 'and');
+  }],
+  ['parse parênteses alteram precedência', () => {
+    const ast = p('x = (2 + 3) * 4');
+    assertEqual(ast.body[0].value.op, '*');
+    assertEqual(ast.body[0].value.left.op, '+');
+  }],
+  ['parse literal True', () => {
+    const ast = p('x = True');
+    assertEqual(ast.body[0].value.type, 'Bool');
+    assertEqual(ast.body[0].value.value, true);
+  }],
+  ['lança ParseError em sintaxe inválida', () => {
+    let threw = false;
+    try { p('if\n'); } catch(e) { threw = true; assert(e instanceof ParseError); }
+    assert(threw, 'deveria lançar ParseError');
+  }],
+]);
+</script>
+</body></html>
