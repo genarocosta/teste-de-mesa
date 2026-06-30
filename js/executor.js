@@ -1,0 +1,260 @@
+// js/executor.js
+
+export class RuntimeError extends Error {
+  constructor(msg, line) {
+    super(msg);
+    this.name = 'RuntimeError';
+    this.line = line;
+  }
+}
+
+export function execute(ast, inputs) {
+  const steps = [];
+  const vars = {};   // { name: value }
+  let inputIdx = 0;
+  let screen = '';
+  let stopped = false;
+
+  function snap() { return JSON.parse(JSON.stringify(vars)); }
+
+  function stateKey() {
+    // Exclude Linha from infinite-loop detection
+    const copy = snap();
+    delete copy.Linha;
+    return JSON.stringify(copy);
+  }
+
+  function addStep(line, changedVars, explanation, errorMsg = null) {
+    vars.Linha = line;
+    steps.push({
+      line,
+      variables: snap(),
+      changedVars: Array.from(new Set(['Linha', ...changedVars])),
+      inputsConsumed: inputIdx,
+      screenOutput: screen,
+      explanation,
+      error: errorMsg !== null,
+      errorMessage: errorMsg || ''
+    });
+    if (errorMsg) stopped = true;
+  }
+
+  // Display value for explanation text (strings get quotes)
+  function fmt(v) {
+    if (typeof v === 'string') return `"${v}"`;
+    if (v === null) return 'None';
+    if (typeof v === 'boolean') return v ? 'True' : 'False';
+    return String(v);
+  }
+
+  // Value for print() output (strings without quotes)
+  function printFmt(v) {
+    if (v === null) return 'None';
+    if (typeof v === 'boolean') return v ? 'True' : 'False';
+    return String(v);
+  }
+
+  // str() conversion: ints shown without decimal
+  function toStr(v) {
+    if (typeof v === 'number' && Number.isInteger(v)) return String(Math.trunc(v));
+    if (typeof v === 'boolean') return v ? 'True' : 'False';
+    if (v === null) return 'None';
+    return String(v);
+  }
+
+  function evalExpr(node, stmtLine) {
+    if (stopped) return null;
+    const ln = node.line || stmtLine;
+
+    switch (node.type) {
+      case 'Num':   return node.value;
+      case 'Str':   return node.value;
+      case 'Bool':  return node.value;
+
+      case 'Ident': {
+        if (!(node.name in vars)) throw new RuntimeError(`Variável '${node.name}' não foi definida`, ln);
+        return vars[node.name];
+      }
+
+      case 'UnaryOp': {
+        const v = evalExpr(node.operand, stmtLine);
+        if (node.op === '-') {
+          if (typeof v !== 'number') throw new RuntimeError(`Operador '-' requer número, recebeu ${typeof v}`, ln);
+          return -v;
+        }
+        if (node.op === 'not') return !v;
+        break;
+      }
+
+      case 'BinOp': {
+        if (node.op === 'and') {
+          const l = evalExpr(node.left, stmtLine);
+          return l ? evalExpr(node.right, stmtLine) : l;
+        }
+        if (node.op === 'or') {
+          const l = evalExpr(node.left, stmtLine);
+          return l ? l : evalExpr(node.right, stmtLine);
+        }
+        const l = evalExpr(node.left, stmtLine);
+        const r = evalExpr(node.right, stmtLine);
+        switch (node.op) {
+          case '+': {
+            if (typeof l === 'number' && typeof r === 'number') return l + r;
+            if (typeof l === 'string' && typeof r === 'string') return l + r;
+            throw new RuntimeError(`Operador '+' não suportado entre ${typeof l} e ${typeof r}`, ln);
+          }
+          case '-': return l - r;
+          case '*': return l * r;
+          case '/': {
+            if (r === 0) throw new RuntimeError('Divisão por zero', ln);
+            return l / r;
+          }
+          case '**': return Math.pow(l, r);
+          case '==': return l === r;
+          case '!=': return l !== r;
+          case '<':  return l < r;
+          case '>':  return l > r;
+          case '<=': return l <= r;
+          case '>=': return l >= r;
+        }
+        break;
+      }
+
+      case 'Call': {
+        const args = node.args.map(a => evalExpr(a, stmtLine));
+        if (stopped) return null;
+        switch (node.name) {
+          case 'print': {
+            const out = args.map(printFmt).join(' ');
+            screen += out + '\n';
+            addStep(ln, [], `Linha ${ln}: print exibe: ${out}`);
+            return null;
+          }
+          case 'input': {
+            if (inputIdx >= inputs.length) throw new RuntimeError('Faltam valores no teclado.', ln);
+            const val = inputs[inputIdx++];
+            addStep(ln, [], `Linha ${ln}: input lê o valor ${fmt(val)} do teclado`);
+            return val;
+          }
+          case 'int': {
+            const n = parseInt(String(args[0]), 10);
+            if (isNaN(n)) throw new RuntimeError(`int() não consegue converter ${fmt(args[0])} para inteiro`, ln);
+            return n;
+          }
+          case 'float': {
+            const f = parseFloat(String(args[0]));
+            if (isNaN(f)) throw new RuntimeError(`float() não consegue converter ${fmt(args[0])} para decimal`, ln);
+            return f;
+          }
+          case 'str': return toStr(args[0]);
+        }
+        break;
+      }
+    }
+    return null;
+  }
+
+  function execBlock(block) {
+    for (const stmt of block.stmts) {
+      if (stopped) return;
+      execStmt(stmt);
+    }
+  }
+
+  function execStmt(stmt) {
+    if (stopped) return;
+
+    switch (stmt.type) {
+      case 'Assign': {
+        let val;
+        try { val = evalExpr(stmt.value, stmt.line); }
+        catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
+        if (stopped) return;
+
+        const prevVal = JSON.stringify(vars[stmt.name]);
+        vars[stmt.name] = val;
+        const changed = JSON.stringify(val) !== prevVal ? [stmt.name] : [];
+        addStep(stmt.line, changed, `Linha ${stmt.line}: ${stmt.name} recebe ${fmt(val)}`);
+        break;
+      }
+
+      case 'ExprStmt': {
+        try { evalExpr(stmt.expr, stmt.line); }
+        catch(e) { addStep(stmt.line, [], e.message, e.message); }
+        break;
+      }
+
+      case 'If': {
+        let condVal;
+        try { condVal = evalExpr(stmt.cond, stmt.line); }
+        catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
+
+        if (condVal) {
+          addStep(stmt.line, [], `Linha ${stmt.line}: condição if é verdadeira, entra no bloco`);
+          execBlock(stmt.then);
+        } else {
+          let entered = false;
+          for (const elif of stmt.elifs) {
+            if (stopped) return;
+            let elifVal;
+            try { elifVal = evalExpr(elif.cond, elif.line); }
+            catch(e) { addStep(elif.line, [], e.message, e.message); return; }
+            if (elifVal) {
+              addStep(elif.line, [], `Linha ${elif.line}: condição elif é verdadeira, entra no bloco`);
+              execBlock(elif.body);
+              entered = true;
+              break;
+            } else {
+              addStep(elif.line, [], `Linha ${elif.line}: condição elif é falsa`);
+            }
+          }
+          if (!entered) {
+            if (stmt.else) {
+              const el = stmt.elseLine || stmt.line;
+              addStep(el, [], `Linha ${el}: condição if é falsa, entra no else`);
+              execBlock(stmt.else);
+            } else {
+              addStep(stmt.line, [], `Linha ${stmt.line}: condição if é falsa, nenhum bloco executado`);
+            }
+          }
+        }
+        break;
+      }
+
+      case 'While': {
+        while (true) {
+          if (stopped) return;
+          const stateBefore = stateKey();
+          const inputsBefore = inputIdx;
+
+          let condVal;
+          try { condVal = evalExpr(stmt.cond, stmt.line); }
+          catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
+
+          if (!condVal) {
+            addStep(stmt.line, [], `Linha ${stmt.line}: condição while é falsa, sai do laço`);
+            break;
+          }
+
+          addStep(stmt.line, [], `Linha ${stmt.line}: condição while é verdadeira, entra no laço`);
+          execBlock(stmt.body);
+          if (stopped) return;
+
+          const stateAfter = stateKey();
+          if (stateAfter === stateBefore && inputIdx === inputsBefore) {
+            addStep(stmt.line, [], '', 'Erro: Loop infinito.');
+            return;
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  vars.Linha = 0;
+  // ast is Program with body array (not .stmts)
+  const programBlock = { type: 'Block', stmts: ast.body };
+  execBlock(programBlock);
+
+  return steps;
+}

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><title>Executor Tests</title>
+<style>body{font-family:monospace;padding:16px}.ok{color:green}.err{color:red}pre{white-space:pre-wrap}</style>
+</head>
+<body><pre id="output">Carregando...</pre>
+<script type="module">
+import { runTests, assertEqual, assert } from './runner.js';
+import { tokenize } from '../js/lexer.js';
+import { parse } from '../js/parser.js';
+import { execute } from '../js/executor.js';
+
+function run(src, inputs=[]) { return execute(parse(tokenize(src)), inputs); }
+
+runTests([
+  ['atribuição gera step com variável', () => {
+    const steps = run('x = 5');
+    assert(steps.length > 0, 'sem steps');
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.x, 5);
+    assert(last.changedVars.includes('x'), 'x não em changedVars');
+  }],
+  ['Linha sempre presente', () => {
+    const steps = run('x = 1');
+    assert('Linha' in steps[0].variables, 'Linha ausente');
+    assertEqual(steps[0].variables.Linha, 1);
+  }],
+  ['print gera step e atualiza screenOutput', () => {
+    const steps = run('print("ola")');
+    const printStep = steps.find(s => s.screenOutput.includes('ola'));
+    assert(printStep, 'step de print não encontrado');
+  }],
+  ['input consome do array', () => {
+    const steps = run('x = input()', ['42']);
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.x, '42'); // always string
+    assertEqual(last.inputsConsumed, 1);
+  }],
+  ['int() converte string para inteiro', () => {
+    const steps = run('x = int("5")', []);
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.x, 5);
+  }],
+  ['float() converte string para float', () => {
+    const steps = run('x = float("3.14")', []);
+    const last = steps[steps.length - 1];
+    assert(Math.abs(last.variables.x - 3.14) < 0.001, 'float incorreto');
+  }],
+  ['str() de inteiro sem ponto decimal', () => {
+    const steps = run('x = str(5)');
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.x, '5');
+  }],
+  ['if verdadeiro executa then', () => {
+    const steps = run('x = 1\nif x > 0:\n    y = 2');
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.y, 2);
+  }],
+  ['if falso não executa then', () => {
+    const steps = run('x = 0\nif x > 0:\n    y = 2');
+    const last = steps[steps.length - 1];
+    assert(!('y' in last.variables), 'y não deveria existir');
+  }],
+  ['if falso executa else', () => {
+    const steps = run('x = 0\nif x > 0:\n    y = 1\nelse:\n    y = 2');
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.y, 2);
+  }],
+  ['while executa até condição falsa', () => {
+    const steps = run('x = 3\nwhile x > 0:\n    x = x - 1');
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.x, 0);
+  }],
+  ['divisão por zero gera step de erro', () => {
+    const steps = run('x = 1 / 0');
+    const err = steps.find(s => s.error);
+    assert(err, 'step de erro não encontrado');
+    assert(err.errorMessage.includes('zero'), 'mensagem incorreta');
+  }],
+  ['loop infinito detectado', () => {
+    const steps = run('x = 1\nwhile x > 0:\n    y = 2');
+    const err = steps.find(s => s.error);
+    assert(err, 'step de erro não encontrado');
+    assert(err.errorMessage.includes('Loop infinito'), 'mensagem incorreta');
+  }],
+  ['print com múltiplos args usa espaço', () => {
+    const steps = run('print("a", "b", "c")');
+    const printStep = steps.find(s => s.screenOutput.includes('a b c'));
+    assert(printStep, 'saída incorreta');
+  }],
+  ['operador ** direita-associativo', () => {
+    const steps = run('x = 2 ** 3 ** 2'); // 2**(3**2) = 2**9 = 512
+    const last = steps[steps.length - 1];
+    assertEqual(last.variables.x, 512);
+  }],
+  ['variável não definida gera erro', () => {
+    const steps = run('x = y + 1');
+    const err = steps.find(s => s.error);
+    assert(err, 'step de erro não encontrado');
+  }],
+]);
+</script>
+</body></html>
