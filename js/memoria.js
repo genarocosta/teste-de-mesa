@@ -9,36 +9,35 @@ export class Memoria {
     this.#telaEl = telaEl;
   }
 
-  render(steps, idx) {
-    this.#renderVars(steps, idx);
-    this.#renderTela(steps, idx);
+  render(steps, currentIdx) {
+    this.#renderVars(steps, currentIdx);
+    this.#renderTela(steps, currentIdx);
   }
 
-  #renderVars(steps, idx) {
+  #renderVars(steps, currentIdx) {
     const el = this.#varEl;
     el.innerHTML = '';
-    if (steps.length === 0 || idx < 0) return;
+    if (steps.length === 0 || currentIdx < 0) return;
 
-    const currentStep = steps[idx];
+    const currentStep = steps[currentIdx];
     const changedNow = new Set(currentStep.changedVars);
 
-    // Collect all variable names in order of first appearance up to idx
+    // Collect all variable names in order of first appearance up to currentIdx
     const seen = new Set();
     const orderedNames = [];
     // Linha always first
     seen.add('Linha');
     orderedNames.push('Linha');
-    for (let si = 0; si <= idx; si++) {
+    for (let si = 0; si <= currentIdx; si++) {
       for (const name of steps[si].changedVars) {
         if (!seen.has(name)) { seen.add(name); orderedNames.push(name); }
       }
     }
 
     for (const name of orderedNames) {
-      // Build history: list of distinct values for this var up to idx
+      // Build history: list of distinct values for this var up to currentIdx
       const history = [];
-      let prevVal = undefined;
-      for (let si = 0; si <= idx; si++) {
+      for (let si = 0; si <= currentIdx; si++) {
         const v = steps[si].variables[name];
         if (v === undefined) continue;
         const vs = JSON.stringify(v);
@@ -73,9 +72,9 @@ export class Memoria {
     }
   }
 
-  #renderTela(steps, idx) {
-    if (idx < 0 || steps.length === 0) { this.#telaEl.textContent = ''; return; }
-    this.#telaEl.textContent = steps[idx].screenOutput;
+  #renderTela(steps, currentIdx) {
+    if (currentIdx < 0 || steps.length === 0) { this.#telaEl.textContent = ''; return; }
+    this.#telaEl.textContent = steps[currentIdx].screenOutput;
     this.#telaEl.scrollTop = this.#telaEl.scrollHeight;
   }
 

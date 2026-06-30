@@ -3,8 +3,8 @@ import { Editor }   from './editor.js';
 import { Teclado }  from './teclado.js';
 import { Memoria }  from './memoria.js';
 import { Controls } from './controls.js';
-import { tokenize, LexError } from './lexer.js';
-import { parse, ParseError }  from './parser.js';
+import { tokenize } from './lexer.js';
+import { parse }  from './parser.js';
 import { execute } from './executor.js';
 
 // DOM refs
@@ -43,6 +43,7 @@ const controls = new Controls(
 // State
 let currentSteps = [];
 let currentInputValues = [];
+let execTecladoLista = null;  // cached DOM element
 
 // ── Edit mode wiring ──────────────────────────────────
 
@@ -104,6 +105,9 @@ function enterExecMode(code) {
   execEditor.setCode(code);
   execEditor.setReadOnly(true);
 
+  // Cache exec-teclado-lista element
+  execTecladoLista = document.getElementById('exec-teclado-lista');
+
   // Set up controls
   controls.setSteps(currentSteps);
   controls.onStep(idx => renderStep(idx));
@@ -129,9 +133,6 @@ function renderStep(idx) {
   }
 
   // Render teclado
-  const execTecladoLista = document.getElementById('exec-teclado-lista');
-  // Find the NEXT input that will be consumed (for current step highlight)
-  const nextInputIdx = step.inputsConsumed < currentInputValues.length ? step.inputsConsumed : null;
   teclado.renderExecMode(
     execTecladoLista,
     currentInputValues,
@@ -158,6 +159,7 @@ btnEditar.addEventListener('click', () => {
   execEditor = null;
 
   currentSteps = [];
+  currentInputValues = [];
 });
 
 // ── Banner helpers ────────────────────────────────────
