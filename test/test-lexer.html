@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><title>Lexer Tests</title>
+<style>
+  body { font-family: monospace; padding: 16px; }
+  .ok { color: green; } .err { color: red; } pre { white-space: pre-wrap; }
+</style>
+</head>
+<body><pre id="output">Carregando...</pre>
+<script type="module">
+import { runTests, assertEqual, assert } from './runner.js';
+import { tokenize, LexError } from '../js/lexer.js';
+
+runTests([
+  ['tokeniza número inteiro', () => {
+    const t = tokenize('42');
+    assertEqual(t[0].type, 'NUMBER');
+    assertEqual(t[0].value, 42);
+    assertEqual(t[0].isFloat, false);
+  }],
+  ['tokeniza número float', () => {
+    const t = tokenize('3.14');
+    assertEqual(t[0].type, 'NUMBER');
+    assertEqual(t[0].value, 3.14);
+    assertEqual(t[0].isFloat, true);
+  }],
+  ['tokeniza string com aspas duplas', () => {
+    const t = tokenize('"ola"');
+    assertEqual(t[0].type, 'STRING');
+    assertEqual(t[0].value, 'ola');
+  }],
+  ['tokeniza string com aspas simples', () => {
+    const t = tokenize("'mundo'");
+    assertEqual(t[0].type, 'STRING');
+    assertEqual(t[0].value, 'mundo');
+  }],
+  ['tokeniza keyword if', () => {
+    const t = tokenize('if');
+    assertEqual(t[0].type, 'KW');
+    assertEqual(t[0].value, 'if');
+  }],
+  ['tokeniza True e False', () => {
+    const t = tokenize('True False');
+    assertEqual(t[0].type, 'BOOL'); assertEqual(t[0].value, true);
+    assertEqual(t[1].type, 'BOOL'); assertEqual(t[1].value, false);
+  }],
+  ['tokeniza identificador', () => {
+    const t = tokenize('minha_var');
+    assertEqual(t[0].type, 'IDENT');
+    assertEqual(t[0].value, 'minha_var');
+  }],
+  ['tokeniza operador **', () => {
+    const t = tokenize('2 ** 3');
+    assertEqual(t[1].type, 'OP'); assertEqual(t[1].value, '**');
+  }],
+  ['tokeniza operador ==', () => {
+    const t = tokenize('x == 5');
+    assertEqual(t[1].type, 'OP'); assertEqual(t[1].value, '==');
+  }],
+  ['tokeniza operadores relacionais <=, >=', () => {
+    const t = tokenize('a <= b >= c');
+    assertEqual(t[1].value, '<='); assertEqual(t[3].value, '>=');
+  }],
+  ['gera INDENT e DEDENT para bloco', () => {
+    const src = 'if x:\n    y = 1\nz = 2';
+    const t = tokenize(src);
+    const types = t.map(tk => tk.type);
+    assert(types.includes('INDENT'), 'sem INDENT');
+    assert(types.includes('DEDENT'), 'sem DEDENT');
+  }],
+  ['ignora comentário de linha', () => {
+    const t = tokenize('x = 1 # comentario\ny = 2');
+    const types = t.map(tk => tk.type);
+    assert(!t.some(tk => tk.value === 'comentario'), 'comentário não ignorado');
+  }],
+  ['ignora linhas em branco', () => {
+    const t = tokenize('x = 1\n\ny = 2');
+    assert(t.filter(tk => tk.type === 'NEWLINE').length === 2, 'deve ter 2 NEWLINEs');
+  }],
+  ['ignora bloco """', () => {
+    const src = '"""\ncomentario\n"""\nx = 1';
+    const t = tokenize(src);
+    assert(!t.some(tk => tk.value === 'comentario'), 'bloco """ não ignorado');
+    assert(t.some(tk => tk.type === 'IDENT' && tk.value === 'x'), 'x não encontrado');
+  }],
+  ['lança LexError em caractere inválido', () => {
+    let threw = false;
+    try { tokenize('x @ y'); } catch(e) { threw = true; assert(e instanceof LexError); }
+    assert(threw, 'deveria lançar LexError');
+  }],
+  ['rastreia número de linha', () => {
+    const t = tokenize('x = 1\ny = 2');
+    const y = t.find(tk => tk.type === 'IDENT' && tk.value === 'y');
+    assertEqual(y.line, 2);
+  }],
+]);
+</script>
+</body></html>
