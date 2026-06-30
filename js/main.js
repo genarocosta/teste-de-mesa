@@ -75,6 +75,11 @@ btnExecutar.addEventListener('click', () => {
 
   const steps = execute(ast, inputs);
 
+  if (steps.length === 0) {
+    showBanner('Nenhuma instrução executável encontrada.');
+    return;
+  }
+
   // Check if first error step is "Faltam valores no teclado."
   const missingInput = steps.find(s => s.error && s.errorMessage === 'Faltam valores no teclado.');
   if (missingInput) {
@@ -100,6 +105,7 @@ function enterExecMode(code) {
 
   // Mount read-only editor in exec container
   const execEditorEl = document.getElementById('exec-editor-container');
+  if (execEditor) { execEditor.destroy(); execEditor = null; }
   execEditorEl.innerHTML = '';
   execEditor = new Editor(execEditorEl);
   execEditor.setCode(code);
@@ -155,6 +161,7 @@ btnEditar.addEventListener('click', () => {
 
   // Destroy exec editor
   const execEditorEl = document.getElementById('exec-editor-container');
+  if (execEditor) { execEditor.destroy(); }
   execEditorEl.innerHTML = '';
   execEditor = null;
 

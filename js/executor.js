@@ -97,6 +97,12 @@ export function execute(ast, inputs) {
         }
         const l = evalExpr(node.left, stmtLine);
         const r = evalExpr(node.right, stmtLine);
+        const numOps = ['-', '*', '/', '**', '<', '>', '<=', '>='];
+        if (numOps.includes(node.op) && (typeof l !== 'number' || typeof r !== 'number')) {
+          throw new RuntimeError(
+            `Operador '${node.op}' requer números, recebeu ${typeof l} e ${typeof r}`, ln
+          );
+        }
         switch (node.op) {
           case '+': {
             if (typeof l === 'number' && typeof r === 'number') return l + r;

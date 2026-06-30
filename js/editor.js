@@ -5,26 +5,6 @@ import { python } from '@codemirror/lang-python';
 import { tokenize, LexError } from './lexer.js';
 import { parse, ParseError } from './parser.js';
 
-// Effects to update decoration sets
-const setErrorDeco = StateEffect.define();
-const setExecDeco  = StateEffect.define();
-
-function makeLineField(effect) {
-  return StateField.define({
-    create: () => Decoration.none,
-    update(deco, tr) {
-      for (const e of tr.effects) if (e.is(effect)) return e.value;
-      return deco.map(tr.changes);
-    },
-    provide: f => EditorView.decorations.from(f),
-  });
-}
-
-const errorLineField = makeLineField(setErrorDeco);
-const execLineField  = makeLineField(setExecDeco);
-
-const readonlyComp = new Compartment();
-
 function lineDecoration(view, lineNums, cls) {
   if (!lineNums.length) return Decoration.none;
   const doc = view.state.doc;
@@ -55,8 +35,33 @@ export class Editor {
   #view;
   #errorLines = [];
   #updateCb = null;
+  #setErrorDeco;
+  #setExecDeco;
+  #readonlyComp;
 
   constructor(parentEl) {
+    const setErrorDeco = StateEffect.define();
+    const setExecDeco  = StateEffect.define();
+
+    function makeLineField(effect) {
+      return StateField.define({
+        create: () => Decoration.none,
+        update(deco, tr) {
+          for (const e of tr.effects) if (e.is(effect)) return e.value;
+          return deco.map(tr.changes);
+        },
+        provide: f => EditorView.decorations.from(f),
+      });
+    }
+
+    const errorLineField = makeLineField(setErrorDeco);
+    const execLineField  = makeLineField(setExecDeco);
+    const readonlyComp   = new Compartment();
+
+    this.#setErrorDeco = setErrorDeco;
+    this.#setExecDeco  = setExecDeco;
+    this.#readonlyComp = readonlyComp;
+
     const self = this;
     const debouncedValidate = debounce((code) => {
       const errLines = validateCode(code);
@@ -99,19 +104,19 @@ export class Editor {
 
   setReadOnly(flag) {
     this.#view.dispatch({
-      effects: readonlyComp.reconfigure(EditorState.readOnly.of(flag)),
+      effects: this.#readonlyComp.reconfigure(EditorState.readOnly.of(flag)),
     });
   }
 
   setErrorLines(lines) {
     this.#view.dispatch({
-      effects: setErrorDeco.of(lineDecoration(this.#view, lines, 'cm-error-line')),
+      effects: this.#setErrorDeco.of(lineDecoration(this.#view, lines, 'cm-error-line')),
     });
   }
 
   highlightExecLine(line) {
     this.#view.dispatch({
-      effects: setExecDeco.of(lineDecoration(this.#view, [line], 'cm-exec-line')),
+      effects: this.#setExecDeco.of(lineDecoration(this.#view, [line], 'cm-exec-line')),
     });
     // Scroll line into view
     const pos = this.#view.state.doc.line(Math.min(line, this.#view.state.doc.lines)).from;
@@ -119,10 +124,12 @@ export class Editor {
   }
 
   clearExecHighlight() {
-    this.#view.dispatch({ effects: setExecDeco.of(Decoration.none) });
+    this.#view.dispatch({ effects: this.#setExecDeco.of(Decoration.none) });
   }
 
   onUpdate(cb) { this.#updateCb = cb; }
 
   hasErrors() { return this.#errorLines.length > 0; }
+
+  destroy() { this.#view.destroy(); }
 }
