@@ -1,0 +1,172 @@
+// js/main.js
+import { Editor }   from './editor.js';
+import { Teclado }  from './teclado.js';
+import { Memoria }  from './memoria.js';
+import { Controls } from './controls.js';
+import { tokenize, LexError } from './lexer.js';
+import { parse, ParseError }  from './parser.js';
+import { execute } from './executor.js';
+
+// DOM refs
+const modoEdicao    = document.getElementById('modo-edicao');
+const modoExecucao  = document.getElementById('modo-execucao');
+const controlesExec = document.getElementById('controles-execucao');
+const bannerError   = document.getElementById('banner-error');
+const btnExecutar   = document.getElementById('btn-executar');
+const btnEditar     = document.getElementById('btn-editar');
+const btnAddEntrada = document.getElementById('btn-add-entrada');
+
+// Editor (edit mode)
+const editor = new Editor(document.getElementById('editor-container'));
+
+// Exec-mode editor (read-only clone — same CodeMirror instance, re-mounted)
+// We use a second Editor instance in exec mode for simplicity
+let execEditor = null;
+
+// Teclado
+const teclado = new Teclado(document.getElementById('teclado-lista'));
+
+// Memória
+const memoria = new Memoria(
+  document.getElementById('memoria-variaveis'),
+  document.getElementById('tela-output')
+);
+
+// Controls
+const controls = new Controls(
+  document.getElementById('slider-steps'),
+  document.getElementById('btn-prev'),
+  document.getElementById('btn-next'),
+  document.getElementById('explicacao-texto')
+);
+
+// State
+let currentSteps = [];
+let currentInputValues = [];
+
+// ── Edit mode wiring ──────────────────────────────────
+
+editor.onUpdate((code, hasErrors) => {
+  btnExecutar.disabled = hasErrors;
+});
+
+btnAddEntrada.addEventListener('click', () => teclado.addItem());
+
+// ── Execute ───────────────────────────────────────────
+
+btnExecutar.addEventListener('click', () => {
+  if (editor.hasErrors()) return;
+
+  const code = editor.getCode().trim();
+  if (!code) return;
+
+  const inputs = teclado.getValues();
+
+  // Pre-check: count how many input() calls exist
+  // Run the executor to detect "Faltam valores no teclado."
+  let ast;
+  try {
+    ast = parse(tokenize(code));
+  } catch(e) {
+    showBanner(e.message);
+    return;
+  }
+
+  const steps = execute(ast, inputs);
+
+  // Check if first error step is "Faltam valores no teclado."
+  const missingInput = steps.find(s => s.error && s.errorMessage === 'Faltam valores no teclado.');
+  if (missingInput) {
+    showBanner('Faltam valores no teclado.');
+    return;
+  }
+
+  currentSteps = steps;
+  currentInputValues = inputs;
+
+  enterExecMode(code);
+});
+
+function enterExecMode(code) {
+  hideBanner();
+
+  // Switch DOM layout
+  modoEdicao.classList.add('hidden');
+  modoExecucao.classList.remove('hidden');
+  controlesExec.classList.remove('hidden');
+  btnExecutar.classList.add('hidden');
+  btnEditar.classList.remove('hidden');
+
+  // Mount read-only editor in exec container
+  const execEditorEl = document.getElementById('exec-editor-container');
+  execEditorEl.innerHTML = '';
+  execEditor = new Editor(execEditorEl);
+  execEditor.setCode(code);
+  execEditor.setReadOnly(true);
+
+  // Set up controls
+  controls.setSteps(currentSteps);
+  controls.onStep(idx => renderStep(idx));
+
+  // Render step 0
+  renderStep(0);
+}
+
+function renderStep(idx) {
+  if (currentSteps.length === 0) return;
+  const step = currentSteps[idx];
+
+  // Highlight current line in exec editor
+  if (execEditor && step.line >= 1) {
+    execEditor.highlightExecLine(step.line);
+  }
+
+  // Highlight error lines if step has error
+  if (execEditor && step.error) {
+    execEditor.setErrorLines([step.line]);
+  } else if (execEditor) {
+    execEditor.setErrorLines([]);
+  }
+
+  // Render teclado
+  const execTecladoLista = document.getElementById('exec-teclado-lista');
+  // Find the NEXT input that will be consumed (for current step highlight)
+  const nextInputIdx = step.inputsConsumed < currentInputValues.length ? step.inputsConsumed : null;
+  teclado.renderExecMode(
+    execTecladoLista,
+    currentInputValues,
+    step.inputsConsumed,
+    null // highlight isn't strictly needed per consumed count
+  );
+
+  // Render memoria
+  memoria.render(currentSteps, idx);
+}
+
+// ── Edit mode return ──────────────────────────────────
+
+btnEditar.addEventListener('click', () => {
+  modoEdicao.classList.remove('hidden');
+  modoExecucao.classList.add('hidden');
+  controlesExec.classList.add('hidden');
+  btnExecutar.classList.remove('hidden');
+  btnEditar.classList.add('hidden');
+
+  // Destroy exec editor
+  const execEditorEl = document.getElementById('exec-editor-container');
+  execEditorEl.innerHTML = '';
+  execEditor = null;
+
+  currentSteps = [];
+});
+
+// ── Banner helpers ────────────────────────────────────
+
+function showBanner(msg) {
+  bannerError.textContent = msg;
+  bannerError.classList.remove('hidden');
+}
+function hideBanner() {
+  bannerError.classList.add('hidden');
+  bannerError.textContent = '';
+}
