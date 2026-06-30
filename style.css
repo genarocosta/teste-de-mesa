@@ -222,8 +222,8 @@ button {
 }
 
 /* CODEMIRROR CUSTOMIZATIONS */
-.cm-error-line { background-color: #fee2e2 !important; }
 .cm-exec-line  { background-color: #fef3c7 !important; }
+.cm-error-line { background-color: #fee2e2 !important; }
 
 /* UTILITIES */
 .hidden { display: none !important; }
