@@ -1,0 +1,229 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  background: #f8fafc;
+  color: #1e293b;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* HEADER */
+#app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #1e293b;
+  color: white;
+  flex-shrink: 0;
+}
+#app-header h1 { font-size: 16px; font-weight: 600; }
+#header-actions { display: flex; gap: 8px; }
+
+button {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+#btn-executar { background: #22c55e; color: white; }
+#btn-executar:disabled { background: #94a3b8; cursor: not-allowed; }
+#btn-editar { background: #64748b; color: white; }
+#btn-add-entrada { background: #e2e8f0; color: #475569; margin-top: 8px; }
+
+/* BANNER ERRO */
+#banner-error {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 10px 16px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+/* MODO EDIÇÃO */
+#modo-edicao {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+#editor-container {
+  flex: 2;
+  overflow: hidden;
+  border-right: 1px solid #e2e8f0;
+}
+#teclado-edicao {
+  width: 220px;
+  flex-shrink: 0;
+  padding: 12px;
+  overflow-y: auto;
+  background: white;
+  border-right: 1px solid #e2e8f0;
+}
+#teclado-edicao h2, #exec-teclado h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+
+.teclado-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.teclado-item input {
+  flex: 1;
+  padding: 4px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.teclado-item .btn-remove {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+/* MODO EXECUÇÃO */
+#modo-execucao {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+#exec-editor-container {
+  flex: 1;
+  overflow: hidden;
+  border-right: 1px solid #e2e8f0;
+}
+#exec-teclado {
+  width: 180px;
+  flex-shrink: 0;
+  padding: 12px;
+  overflow-y: auto;
+  background: white;
+  border-right: 1px solid #e2e8f0;
+}
+#exec-memoria {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: white;
+}
+
+/* MEMÓRIA */
+#memoria-variaveis {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.var-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 80px;
+}
+.var-column-header {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 4px 8px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  margin-bottom: 4px;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+.var-value {
+  font-family: monospace;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+.var-value.past {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+.var-value.current-changed {
+  background: #fef9c3;
+}
+
+/* TELA */
+#tela-container {
+  flex-shrink: 0;
+  border-top: 1px solid #e2e8f0;
+  max-height: 160px;
+  display: flex;
+  flex-direction: column;
+}
+#tela-container h3 {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+}
+#tela-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+  font-family: monospace;
+  font-size: 13px;
+  background: #0f172a;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+}
+
+/* TECLADO EXECUÇÃO */
+.exec-teclado-item {
+  font-family: monospace;
+  font-size: 13px;
+  padding: 4px 6px;
+  margin-bottom: 4px;
+  border-radius: 3px;
+  background: #f1f5f9;
+}
+.exec-teclado-item.consumed {
+  text-decoration: line-through;
+  color: #94a3b8;
+  background: #f8fafc;
+}
+.exec-teclado-item.current {
+  background: #fef9c3;
+  font-weight: 600;
+}
+
+/* CONTROLES */
+#controles-execucao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+#slider-steps { flex: 1; }
+#explicacao-box {
+  flex: 2;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  min-height: 32px;
+}
+
+/* CODEMIRROR CUSTOMIZATIONS */
+.cm-error-line { background-color: #fee2e2 !important; }
+.cm-exec-line  { background-color: #fef3c7 !important; }
+
+/* UTILITIES */
+.hidden { display: none !important; }

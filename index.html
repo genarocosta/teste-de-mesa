@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlgoritmoViz</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "@codemirror/state": "https://esm.sh/@codemirror/state@6",
+      "@codemirror/view": "https://esm.sh/@codemirror/view@6",
+      "@codemirror/language": "https://esm.sh/@codemirror/language@6",
+      "@codemirror/lang-python": "https://esm.sh/@codemirror/lang-python@6",
+      "@codemirror/commands": "https://esm.sh/@codemirror/commands@6",
+      "@lezer/highlight": "https://esm.sh/@lezer/highlight@1",
+      "@lezer/common": "https://esm.sh/@lezer/common@1",
+      "@lezer/python": "https://esm.sh/@lezer/python@1",
+      "style-mod": "https://esm.sh/style-mod@4",
+      "w3c-keyname": "https://esm.sh/w3c-keyname@2",
+      "crelt": "https://esm.sh/crelt@1"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header id="app-header">
+    <h1>AlgoritmoViz</h1>
+    <div id="header-actions">
+      <button id="btn-executar">Executar</button>
+      <button id="btn-editar" class="hidden">Editar</button>
+    </div>
+  </header>
+
+  <div id="banner-error" class="hidden"></div>
+
+  <!-- MODO EDIÇÃO -->
+  <div id="modo-edicao">
+    <div id="editor-container"></div>
+    <div id="teclado-edicao">
+      <h2>Teclado</h2>
+      <div id="teclado-lista"></div>
+      <button id="btn-add-entrada">+ Adicionar entrada</button>
+    </div>
+  </div>
+
+  <!-- MODO EXECUÇÃO -->
+  <div id="modo-execucao" class="hidden">
+    <div id="exec-editor-container"></div>
+    <div id="exec-teclado">
+      <h2>Teclado</h2>
+      <div id="exec-teclado-lista"></div>
+    </div>
+    <div id="exec-memoria">
+      <div id="memoria-variaveis"></div>
+      <div id="tela-container">
+        <h3>Tela</h3>
+        <pre id="tela-output"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLES DE EXECUÇÃO -->
+  <div id="controles-execucao" class="hidden">
+    <button id="btn-prev">◀</button>
+    <input type="range" id="slider-steps" min="0" value="0">
+    <button id="btn-next">▶</button>
+    <div id="explicacao-box">
+      <span id="explicacao-texto"></span>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
