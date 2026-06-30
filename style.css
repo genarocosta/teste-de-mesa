@@ -182,6 +182,15 @@ button {
   background: #0f172a;
   color: #e2e8f0;
   white-space: pre-wrap;
+  transition: background 0.15s, color 0.15s;
+}
+#tela-output.tela-changed {
+  background: #fef9c3;
+  color: #1e293b;
+}
+#tela-output.tela-final {
+  background: #ffffff;
+  color: #1e293b;
 }
 
 /* TECLADO EXECUÇÃO */
@@ -197,6 +206,10 @@ button {
   text-decoration: line-through;
   color: #94a3b8;
   background: #f8fafc;
+}
+.exec-teclado-item.newly-consumed {
+  background: #fef9c3;
+  color: #374151;
 }
 .exec-teclado-item.current {
   background: #fef9c3;

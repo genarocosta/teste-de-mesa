@@ -59,7 +59,7 @@ export class Memoria {
         const isLast = hi === history.length - 1;
         const div = document.createElement('div');
         div.className = 'var-value';
-        div.textContent = this.#displayVal(entry.value);
+        div.textContent = this.#displayVal(entry.value, name);
         if (!isLast) {
           div.classList.add('past');
         } else if (changedNow.has(name)) {
@@ -73,12 +73,28 @@ export class Memoria {
   }
 
   #renderTela(steps, currentIdx) {
-    if (currentIdx < 0 || steps.length === 0) { this.#telaEl.textContent = ''; return; }
-    this.#telaEl.textContent = steps[currentIdx].screenOutput;
+    if (currentIdx < 0 || steps.length === 0) {
+      this.#telaEl.textContent = '';
+      this.#telaEl.className = '';
+      return;
+    }
+    const step = steps[currentIdx];
+    this.#telaEl.textContent = step.screenOutput;
     this.#telaEl.scrollTop = this.#telaEl.scrollHeight;
+
+    const prevOutput = currentIdx > 0 ? steps[currentIdx - 1].screenOutput : '';
+    const outputChanged = step.screenOutput !== prevOutput;
+
+    this.#telaEl.classList.toggle('tela-changed', outputChanged && !step.isFinal);
+    this.#telaEl.classList.toggle('tela-final', !!step.isFinal);
   }
 
-  #displayVal(v) {
+  #displayVal(v, varName) {
+    if (varName === 'Linha') {
+      if (v === null) return '';
+      if (v === '-') return '-';
+      return String(v);
+    }
     if (typeof v === 'string') return `"${v}"`;
     if (typeof v === 'boolean') return v ? 'True' : 'False';
     if (v === null) return 'None';

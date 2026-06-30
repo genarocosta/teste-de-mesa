@@ -75,7 +75,7 @@ btnExecutar.addEventListener('click', () => {
 
   const steps = execute(ast, inputs);
 
-  if (steps.length === 0) {
+  if (steps.every(s => s.isInitial || s.isFinal)) {
     showBanner('Nenhuma instrução executável encontrada.');
     return;
   }
@@ -129,6 +129,8 @@ function renderStep(idx) {
   // Highlight current line in exec editor
   if (execEditor && step.line >= 1) {
     execEditor.highlightExecLine(step.line);
+  } else if (execEditor) {
+    execEditor.clearExecHighlight();
   }
 
   // Highlight error lines if step has error
@@ -138,12 +140,13 @@ function renderStep(idx) {
     execEditor.setErrorLines([]);
   }
 
-  // Render teclado
+  // Render teclado — yellow on items consumed in this step
+  const prevConsumed = idx > 0 ? currentSteps[idx - 1].inputsConsumed : 0;
   teclado.renderExecMode(
     execTecladoLista,
     currentInputValues,
     step.inputsConsumed,
-    null // highlight isn't strictly needed per consumed count
+    prevConsumed
   );
 
   // Render memoria

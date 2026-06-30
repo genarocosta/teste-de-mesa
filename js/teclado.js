@@ -36,14 +36,17 @@ export class Teclado {
   }
 
   // execListEl: the exec-mode teclado list element
-  renderExecMode(execListEl, values, consumedUpTo, currentIdx) {
+  // newlyConsumedFrom: index where consumption started this step (for yellow highlight)
+  renderExecMode(execListEl, values, consumedUpTo, newlyConsumedFrom) {
     execListEl.innerHTML = '';
     values.forEach((val, i) => {
       const div = document.createElement('div');
       div.className = 'exec-teclado-item';
       div.textContent = val;
-      if (i < consumedUpTo) div.classList.add('consumed');
-      if (i === currentIdx) div.classList.add('current');
+      if (i < consumedUpTo) {
+        div.classList.add('consumed');
+        if (i >= newlyConsumedFrom) div.classList.add('newly-consumed');
+      }
       execListEl.appendChild(div);
     });
   }

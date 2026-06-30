@@ -257,10 +257,41 @@ export function execute(ast, inputs) {
     }
   }
 
-  vars.Linha = 0;
+  // Step inicial: antes de executar qualquer linha
+  vars.Linha = null;
+  steps.push({
+    line: null,
+    variables: snap(),
+    changedVars: ['Linha'],
+    inputsConsumed: 0,
+    screenOutput: '',
+    explanation: 'Início: nenhuma linha executada ainda.',
+    error: false,
+    errorMessage: '',
+    isInitial: true,
+    isFinal: false,
+  });
+
   // ast is Program with body array (not .stmts)
   const programBlock = { type: 'Block', stmts: ast.body };
   execBlock(programBlock);
+
+  // Step final: após última linha (somente se sem erro)
+  if (!stopped) {
+    vars.Linha = '-';
+    steps.push({
+      line: null,
+      variables: snap(),
+      changedVars: ['Linha'],
+      inputsConsumed: inputIdx,
+      screenOutput: screen,
+      explanation: 'Fim da execução.',
+      error: false,
+      errorMessage: '',
+      isInitial: false,
+      isFinal: true,
+    });
+  }
 
   return steps;
 }
