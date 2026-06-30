@@ -141,6 +141,7 @@ export function execute(ast, inputs) {
             const prompt = args[0] !== undefined ? printFmt(args[0]) : '';
             if (prompt) screen += prompt;
             const val = inputs[inputIdx++];
+            screen += val + '\n';
             addStep(ln, [], `Linha ${ln}: input lê o valor ${fmt(val)} do teclado`);
             return val;
           }
