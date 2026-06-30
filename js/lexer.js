@@ -122,7 +122,7 @@ export function tokenize(source) {
       if (ch === ')') { tokens.push({ type: 'RPAREN', line: lineNum }); pos++; continue; }
       if (ch === ':') { tokens.push({ type: 'COLON',  line: lineNum }); pos++; continue; }
       if (ch === ',') { tokens.push({ type: 'COMMA',  line: lineNum }); pos++; continue; }
-      if ('+-*/=<>'.includes(ch)) { tokens.push({ type: 'OP', value: ch, line: lineNum }); pos++; continue; }
+      if ('+-*/=<>%'.includes(ch)) { tokens.push({ type: 'OP', value: ch, line: lineNum }); pos++; continue; }
 
       throw new LexError(`Caractere inválido '${ch}'`, lineNum);
     }

@@ -97,7 +97,7 @@ export function execute(ast, inputs) {
         }
         const l = evalExpr(node.left, stmtLine);
         const r = evalExpr(node.right, stmtLine);
-        const numOps = ['-', '*', '/', '**', '<', '>', '<=', '>='];
+        const numOps = ['-', '*', '/', '%', '**', '<', '>', '<=', '>='];
         if (numOps.includes(node.op) && (typeof l !== 'number' || typeof r !== 'number')) {
           throw new RuntimeError(
             `Operador '${node.op}' requer números, recebeu ${typeof l} e ${typeof r}`, ln
@@ -114,6 +114,10 @@ export function execute(ast, inputs) {
           case '/': {
             if (r === 0) throw new RuntimeError('Divisão por zero', ln);
             return l / r;
+          }
+          case '%': {
+            if (r === 0) throw new RuntimeError('Módulo por zero', ln);
+            return ((l % r) + r) % r;
           }
           case '**': return Math.pow(l, r);
           case '==': return l === r;
