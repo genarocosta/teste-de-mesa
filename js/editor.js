@@ -1,10 +1,23 @@
 // js/editor.js
 import { EditorState, StateField, StateEffect, Compartment } from '@codemirror/state';
-import { EditorView, lineNumbers, Decoration } from '@codemirror/view';
+import { EditorView, lineNumbers, Decoration, WidgetType } from '@codemirror/view';
 import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
 import { python } from '@codemirror/lang-python';
 import { tokenize, LexError } from './lexer.js';
 import { parse, ParseError } from './parser.js';
+
+class ErrorMessageWidget extends WidgetType {
+  constructor(msg) { super(); this.msg = msg; }
+  toDOM() {
+    const span = document.createElement('span');
+    span.className = 'cm-error-message';
+    span.textContent = '  # ' + this.msg;
+    span.setAttribute('aria-hidden', 'true');
+    return span;
+  }
+  eq(other) { return other.msg === this.msg; }
+  ignoreEvent() { return true; }
+}
 
 function lineDecoration(view, lineNums, cls) {
   if (!lineNums.length) return Decoration.none;
@@ -12,6 +25,23 @@ function lineDecoration(view, lineNums, cls) {
   const ranges = lineNums
     .filter(n => n >= 1 && n <= doc.lines)
     .map(n => Decoration.line({ class: cls }).range(doc.line(n).from));
+  ranges.sort((a, b) => a.from - b.from);
+  return Decoration.set(ranges);
+}
+
+function errorMsgDeco(view, items) {
+  if (!items.length) return Decoration.none;
+  const doc = view.state.doc;
+  const ranges = [];
+  for (const { line: ln, message: msg } of items) {
+    if (msg && ln >= 1 && ln <= doc.lines) {
+      ranges.push(
+        Decoration.widget({ widget: new ErrorMessageWidget(msg), side: 1 })
+          .range(doc.line(ln).to)
+      );
+    }
+  }
+  if (!ranges.length) return Decoration.none;
   ranges.sort((a, b) => a.from - b.from);
   return Decoration.set(ranges);
 }
@@ -27,22 +57,24 @@ function validateCode(code) {
     parse(tokens);
     return [];
   } catch(e) {
-    if (e instanceof LexError || e instanceof ParseError) return [e.line];
+    if (e instanceof LexError || e instanceof ParseError) return [{ line: e.line, message: e.message }];
     return [];
   }
 }
 
 export class Editor {
   #view;
-  #errorLines = [];
+  #errorItems = [];
   #updateCb = null;
   #setErrorDeco;
+  #setErrorMsgDeco;
   #setExecDeco;
   #readonlyComp;
 
   constructor(parentEl) {
-    const setErrorDeco = StateEffect.define();
-    const setExecDeco  = StateEffect.define();
+    const setErrorDeco    = StateEffect.define();
+    const setErrorMsgDeco = StateEffect.define();
+    const setExecDeco     = StateEffect.define();
 
     function makeLineField(effect) {
       return StateField.define({
@@ -57,18 +89,29 @@ export class Editor {
 
     const errorLineField = makeLineField(setErrorDeco);
     const execLineField  = makeLineField(setExecDeco);
-    const readonlyComp   = new Compartment();
 
-    this.#setErrorDeco = setErrorDeco;
-    this.#setExecDeco  = setExecDeco;
-    this.#readonlyComp = readonlyComp;
+    const errorMsgField = StateField.define({
+      create: () => Decoration.none,
+      update(deco, tr) {
+        for (const e of tr.effects) if (e.is(setErrorMsgDeco)) return e.value;
+        return deco.map(tr.changes);
+      },
+      provide: f => EditorView.decorations.from(f),
+    });
+
+    const readonlyComp = new Compartment();
+
+    this.#setErrorDeco    = setErrorDeco;
+    this.#setErrorMsgDeco = setErrorMsgDeco;
+    this.#setExecDeco     = setExecDeco;
+    this.#readonlyComp    = readonlyComp;
 
     const self = this;
     const debouncedValidate = debounce((code) => {
-      const errLines = validateCode(code);
-      self.#errorLines = errLines;
-      self.setErrorLines(errLines);
-      if (self.#updateCb) self.#updateCb(code, errLines.length > 0);
+      const errItems = validateCode(code);
+      self.#errorItems = errItems;
+      self.setErrorLines(errItems);
+      if (self.#updateCb) self.#updateCb(code, errItems.length > 0);
     }, 300);
 
     const updateListener = EditorView.updateListener.of(update => {
@@ -83,12 +126,14 @@ export class Editor {
           python(),
           syntaxHighlighting(defaultHighlightStyle),
           errorLineField,
+          errorMsgField,
           execLineField,
           readonlyComp.of(EditorState.readOnly.of(false)),
           updateListener,
           EditorView.theme({
             '&': { height: '100%', fontSize: '13px' },
             '.cm-scroller': { overflow: 'auto', height: '100%', fontFamily: 'monospace' },
+            '.cm-line': { position: 'relative' },
           }),
         ],
       }),
@@ -110,9 +155,14 @@ export class Editor {
     });
   }
 
-  setErrorLines(lines) {
+  setErrorLines(items) {
+    const lineNums = items.map(it => (typeof it === 'number' ? it : it.line));
+    const msgItems = items.filter(it => typeof it === 'object' && it.message);
     this.#view.dispatch({
-      effects: this.#setErrorDeco.of(lineDecoration(this.#view, lines, 'cm-error-line')),
+      effects: [
+        this.#setErrorDeco.of(lineDecoration(this.#view, lineNums, 'cm-error-line')),
+        this.#setErrorMsgDeco.of(errorMsgDeco(this.#view, msgItems)),
+      ],
     });
   }
 
@@ -120,7 +170,6 @@ export class Editor {
     this.#view.dispatch({
       effects: this.#setExecDeco.of(lineDecoration(this.#view, [line], 'cm-exec-line')),
     });
-    // Scroll line into view
     const pos = this.#view.state.doc.line(Math.min(line, this.#view.state.doc.lines)).from;
     this.#view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
   }
@@ -131,7 +180,7 @@ export class Editor {
 
   onUpdate(cb) { this.#updateCb = cb; }
 
-  hasErrors() { return this.#errorLines.length > 0; }
+  hasErrors() { return this.#errorItems.length > 0; }
 
   destroy() { this.#view.destroy(); }
 }

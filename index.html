@@ -27,6 +27,8 @@
   <header id="app-header">
     <h1>Teste de Mesa</h1>
     <div id="header-actions">
+      <button id="btn-ajuda" title="Comandos suportados">?</button>
+      <button id="btn-compartilhar">Compartilhar</button>
       <button id="btn-exemplos">Exemplos</button>
       <button id="btn-executar">Executar</button>
       <button id="btn-editar" class="hidden">Editar</button>
@@ -68,6 +70,73 @@
     <button id="btn-next">▶</button>
     <div id="explicacao-box">
       <span id="explicacao-texto"></span>
+    </div>
+  </div>
+
+  <!-- AJUDA OVERLAY -->
+  <div id="overlay-ajuda" class="hidden">
+    <div id="painel-ajuda">
+      <div id="painel-ajuda-header">
+        <h2>Comandos Suportados</h2>
+        <button id="btn-fechar-ajuda">✕</button>
+      </div>
+      <div id="ajuda-corpo">
+        <div class="ajuda-secao">
+          <h3>Entrada / Saída</h3>
+          <table class="ajuda-tabela">
+            <tr><td><code>input()</code></td><td>Lê valor do teclado (retorna string)</td></tr>
+            <tr><td><code>input("prompt")</code></td><td>Exibe prompt e lê valor</td></tr>
+            <tr><td><code>print(valor)</code></td><td>Exibe na tela</td></tr>
+            <tr><td><code>print(a, b)</code></td><td>Múltiplos valores separados por espaço</td></tr>
+          </table>
+        </div>
+        <div class="ajuda-secao">
+          <h3>Conversão de Tipos</h3>
+          <table class="ajuda-tabela">
+            <tr><td><code>int(x)</code></td><td>Converte para inteiro</td></tr>
+            <tr><td><code>float(x)</code></td><td>Converte para decimal</td></tr>
+            <tr><td><code>str(x)</code></td><td>Converte para texto</td></tr>
+          </table>
+        </div>
+        <div class="ajuda-secao">
+          <h3>Operadores</h3>
+          <table class="ajuda-tabela">
+            <tr><td><code>+ &nbsp; - &nbsp; * &nbsp; /</code></td><td>Soma, subtração, multiplicação, divisão real</td></tr>
+            <tr><td><code>**</code></td><td>Potenciação &nbsp;(ex: 2 ** 10 → 1024)</td></tr>
+            <tr><td><code>%</code></td><td>Resto da divisão — sinal segue o divisor (Python)</td></tr>
+            <tr><td><code>== &nbsp; != &nbsp; &lt; &nbsp; &gt; &nbsp; &lt;= &nbsp; &gt;=</code></td><td>Comparação</td></tr>
+            <tr><td><code>and &nbsp; or &nbsp; not</code></td><td>Lógico</td></tr>
+          </table>
+        </div>
+        <div class="ajuda-secao">
+          <h3>Estruturas de Controle</h3>
+          <table class="ajuda-tabela">
+            <tr><td><code>if / elif / else</code></td><td>Seleção (indentação: 4 espaços)</td></tr>
+            <tr><td><code>while condição:</code></td><td>Repetição (indentação: 4 espaços)</td></tr>
+          </table>
+        </div>
+        <div class="ajuda-secao">
+          <h3>Tipos e Comentários</h3>
+          <table class="ajuda-tabela">
+            <tr><td><code>42 &nbsp; 3.14 &nbsp; "texto"</code></td><td>Inteiro, decimal, string</td></tr>
+            <tr><td><code>True &nbsp; False</code></td><td>Booleanos</td></tr>
+            <tr><td><code># comentário</code></td><td>Comentário de linha</td></tr>
+            <tr><td><code>"""bloco"""</code></td><td>Comentário em bloco</td></tr>
+          </table>
+        </div>
+        <div class="ajuda-secao ajuda-nao-suportado">
+          <h3>Não Suportado</h3>
+          <table class="ajuda-tabela">
+            <tr><td><code>for</code></td><td>Use <code>while</code></td></tr>
+            <tr><td><code>f"texto {var}"</code></td><td>Use <code>"texto " + str(var)</code></td></tr>
+            <tr><td><code>//</code></td><td>Use <code>int(a / b)</code></td></tr>
+            <tr><td><code>import</code></td><td>Sem módulos externos</td></tr>
+            <tr><td><code>abs() max() min() round()</code></td><td>Funções built-in não disponíveis</td></tr>
+            <tr><td>Listas, dicionários, tuplas</td><td>Estruturas de dados não suportadas</td></tr>
+            <tr><td>Métodos de string</td><td><code>.upper() .lower() .split() len()</code> etc.</td></tr>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 

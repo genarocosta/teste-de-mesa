@@ -20,6 +20,10 @@ const btnExemplos        = document.getElementById('btn-exemplos');
 const overlayExemplos    = document.getElementById('overlay-exemplos');
 const exemplosList       = document.getElementById('exemplos-lista');
 const btnFecharExemplos  = document.getElementById('btn-fechar-exemplos');
+const btnAjuda           = document.getElementById('btn-ajuda');
+const overlayAjuda       = document.getElementById('overlay-ajuda');
+const btnFecharAjuda     = document.getElementById('btn-fechar-ajuda');
+const btnCompartilhar    = document.getElementById('btn-compartilhar');
 
 // Editor (edit mode)
 const editor = new Editor(document.getElementById('editor-container'));
@@ -48,6 +52,7 @@ const controls = new Controls(
 // State
 let currentSteps = [];
 let currentInputValues = [];
+let currentStepIdx = 0;
 let execTecladoLista = null;  // cached DOM element
 
 // ── Edit mode wiring ──────────────────────────────────
@@ -98,7 +103,7 @@ btnExecutar.addEventListener('click', () => {
   enterExecMode(code);
 });
 
-function enterExecMode(code) {
+function enterExecMode(code, initialStep = 0) {
   hideBanner();
 
   // Switch DOM layout
@@ -123,12 +128,17 @@ function enterExecMode(code) {
   controls.setSteps(currentSteps);
   controls.onStep(idx => renderStep(idx));
 
-  // Render step 0
-  renderStep(0);
+  const startIdx = Math.min(Math.max(0, initialStep), currentSteps.length - 1);
+  if (startIdx > 0) {
+    controls.setIdx(startIdx);
+  } else {
+    renderStep(0);
+  }
 }
 
 function renderStep(idx) {
   if (currentSteps.length === 0) return;
+  currentStepIdx = idx;
   const step = currentSteps[idx];
 
   // Highlight current line in exec editor
@@ -140,7 +150,7 @@ function renderStep(idx) {
 
   // Highlight error lines if step has error
   if (execEditor && step.error) {
-    execEditor.setErrorLines([step.line]);
+    execEditor.setErrorLines([{ line: step.line, message: step.errorMessage }]);
   } else if (execEditor) {
     execEditor.setErrorLines([]);
   }
@@ -262,4 +272,64 @@ btnExemplos.addEventListener('click', () => overlayExemplos.classList.remove('hi
 btnFecharExemplos.addEventListener('click', () => overlayExemplos.classList.add('hidden'));
 overlayExemplos.addEventListener('click', e => {
   if (e.target === overlayExemplos) overlayExemplos.classList.add('hidden');
+});
+
+btnAjuda.addEventListener('click', () => overlayAjuda.classList.remove('hidden'));
+btnFecharAjuda.addEventListener('click', () => overlayAjuda.classList.add('hidden'));
+overlayAjuda.addEventListener('click', e => {
+  if (e.target === overlayAjuda) overlayAjuda.classList.add('hidden');
+});
+
+// ── Compartilhar ──────────────────────────────────────
+
+function encodeShare(obj) {
+  const json = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+function decodeShare(encoded) {
+  const b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = (4 - b64.length % 4) % 4;
+  const bin = atob(b64 + '='.repeat(pad));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// Restore state from URL hash on load
+const initHash = window.location.hash;
+if (initHash.startsWith('#v1:')) {
+  try {
+    const { c, i, s } = decodeShare(initHash.slice(4));
+    const code = c || '';
+    const inputs = i || [];
+    if (code) editor.setCode(code);
+    if (inputs.length) teclado.setItems(inputs);
+    if (s != null) {
+      const ast = parse(tokenize(code));
+      const steps = execute(ast, inputs);
+      if (steps.length > 0) {
+        currentSteps = steps;
+        currentInputValues = inputs;
+        enterExecMode(code, s);
+      }
+    }
+  } catch(_) {}
+}
+
+btnCompartilhar.addEventListener('click', async () => {
+  const inExec = !modoExecucao.classList.contains('hidden');
+  const code = editor.getCode();
+  const inputs = inExec ? currentInputValues : teclado.getValues();
+  const obj = { c: code, i: inputs };
+  if (inExec) obj.s = currentStepIdx;
+  const encoded = encodeShare(obj);
+  window.location.hash = '#v1:' + encoded;
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    btnCompartilhar.textContent = 'Copiado!';
+    setTimeout(() => { btnCompartilhar.textContent = 'Compartilhar'; }, 2000);
+  } catch(_) {}
 });

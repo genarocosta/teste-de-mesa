@@ -240,10 +240,89 @@ button {
 /* CODEMIRROR CUSTOMIZATIONS */
 .cm-exec-line  { background-color: #fef3c7 !important; }
 .cm-error-line { background-color: #fee2e2 !important; }
+.cm-error-message {
+  position: absolute;
+  right: 8px;
+  color: #b91c1c;
+  font-style: italic;
+  font-size: 12px;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* COMPARTILHAR */
+#btn-compartilhar { background: #0f766e; color: white; }
+#btn-compartilhar:hover { background: #0d9488; }
 
 /* EXEMPLOS */
 #btn-exemplos { background: #334155; color: white; }
 #btn-exemplos:hover { background: #475569; }
+
+/* AJUDA */
+#btn-ajuda { background: #3b82f6; color: white; padding: 6px 10px; font-weight: 700; }
+#btn-ajuda:hover { background: #2563eb; }
+
+#overlay-ajuda {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+#painel-ajuda {
+  background: white;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 620px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+#painel-ajuda-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+#painel-ajuda-header h2 { font-size: 15px; font-weight: 700; }
+#btn-fechar-ajuda { background: transparent; color: #64748b; font-size: 16px; padding: 2px 8px; }
+#btn-fechar-ajuda:hover { background: #f1f5f9; }
+#ajuda-corpo {
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ajuda-secao h3 {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+.ajuda-tabela { width: 100%; border-collapse: collapse; }
+.ajuda-tabela td { padding: 3px 6px; font-size: 13px; vertical-align: top; line-height: 1.5; }
+.ajuda-tabela td:first-child { width: 42%; white-space: nowrap; }
+.ajuda-tabela code {
+  font-family: 'Consolas', 'Courier New', monospace;
+  background: #f1f5f9;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.ajuda-nao-suportado h3 { color: #dc2626; }
+.ajuda-nao-suportado .ajuda-tabela td { color: #64748b; }
+.ajuda-nao-suportado .ajuda-tabela td:first-child { color: #374151; }
 
 #overlay-exemplos {
   position: fixed;
