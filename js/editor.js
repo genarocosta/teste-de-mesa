@@ -1,6 +1,7 @@
 // js/editor.js
 import { EditorState, StateField, StateEffect, Compartment } from '@codemirror/state';
 import { EditorView, lineNumbers, Decoration } from '@codemirror/view';
+import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
 import { python } from '@codemirror/lang-python';
 import { tokenize, LexError } from './lexer.js';
 import { parse, ParseError } from './parser.js';
@@ -80,6 +81,7 @@ export class Editor {
         extensions: [
           lineNumbers(),
           python(),
+          syntaxHighlighting(defaultHighlightStyle),
           errorLineField,
           execLineField,
           readonlyComp.of(EditorState.readOnly.of(false)),
