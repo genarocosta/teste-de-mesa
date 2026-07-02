@@ -1,4 +1,5 @@
 // js/parser.js
+import { tokenize } from './lexer.js';
 
 export class ParseError extends Error {
   constructor(msg, line) {
@@ -10,11 +11,11 @@ export class ParseError extends Error {
 
 const BUILTINS = new Set(['print', 'input', 'int', 'float', 'str']);
 
-export function parse(tokens) {
+function createParser(tokens) {
   let pos = 0;
 
-  function peek()          { return tokens[pos]; }
-  function advance()       { return tokens[pos++]; }
+  function peek()    { return tokens[pos] || { type: 'EOF' }; }
+  function advance() { return tokens[pos++]; }
   function check(type, value) {
     const t = peek();
     return t.type === type && (value === undefined || t.value === value);
@@ -56,10 +57,8 @@ export function parse(tokens) {
 
   function parseStmt() {
     const t = peek();
-
     if (t.type === 'KW' && t.value === 'if')    return parseIf();
     if (t.type === 'KW' && t.value === 'while') return parseWhile();
-
     return parseAssignOrExpr();
   }
 
@@ -114,7 +113,6 @@ export function parse(tokens) {
 
   function parseAssignOrExpr() {
     const line = peek().line;
-    // Look-ahead: IDENT followed by '='
     if (check('IDENT') && tokens[pos + 1] && tokens[pos + 1].type === 'OP' && tokens[pos + 1].value === '=') {
       const name = advance().value;
       advance(); // consume '='
@@ -127,13 +125,12 @@ export function parse(tokens) {
     return { type: 'ExprStmt', expr, line };
   }
 
-  function parseExpr()  { return parseOr(); }
+  function parseExpr() { return parseOr(); }
 
   function parseOr() {
     let left = parseAnd();
     while (check('KW', 'or')) {
-      const line = peek().line;
-      advance();
+      const line = peek().line; advance();
       left = { type: 'BinOp', op: 'or', left, right: parseAnd(), line };
     }
     return left;
@@ -142,8 +139,7 @@ export function parse(tokens) {
   function parseAnd() {
     let left = parseNot();
     while (check('KW', 'and')) {
-      const line = peek().line;
-      advance();
+      const line = peek().line; advance();
       left = { type: 'BinOp', op: 'and', left, right: parseNot(), line };
     }
     return left;
@@ -151,8 +147,7 @@ export function parse(tokens) {
 
   function parseNot() {
     if (check('KW', 'not')) {
-      const line = peek().line;
-      advance();
+      const line = peek().line; advance();
       return { type: 'UnaryOp', op: 'not', operand: parseNot(), line };
     }
     return parseCmp();
@@ -190,7 +185,7 @@ export function parse(tokens) {
     const base = parseUnary();
     if (check('OP', '**')) {
       const line = advance().line;
-      return { type: 'BinOp', op: '**', left: base, right: parsePow(), line }; // right-assoc
+      return { type: 'BinOp', op: '**', left: base, right: parsePow(), line };
     }
     return base;
   }
@@ -206,15 +201,38 @@ export function parse(tokens) {
   function parsePrimary() {
     const t = peek();
 
-    if (t.type === 'NUMBER') { advance(); return { type: 'Num', value: t.value, isFloat: t.isFloat, line: t.line }; }
-    if (t.type === 'STRING') { advance(); return { type: 'Str', value: t.value, line: t.line }; }
+    if (t.type === 'NUMBER') { advance(); return { type: 'Num',  value: t.value, isFloat: t.isFloat, line: t.line }; }
+    if (t.type === 'STRING') { advance(); return { type: 'Str',  value: t.value, line: t.line }; }
     if (t.type === 'BOOL')   { advance(); return { type: 'Bool', value: t.value, line: t.line }; }
 
-    if (t.type === 'LPAREN') {
+    // F-string: parse each expression part with a sub-parser
+    if (t.type === 'FSTRING') {
       advance();
-      const expr = parseExpr();
+      const parts = t.parts.map(p => {
+        if (p.kind === 'lit') return { kind: 'lit', value: p.value };
+        const subToks = tokenize(p.src.trim());
+        return { kind: 'expr', ast: createParser(subToks).parseExpr() };
+      });
+      return { type: 'FString', parts, line: t.line };
+    }
+
+    // Parenthesised expression or tuple
+    if (t.type === 'LPAREN') {
+      const line = t.line;
+      advance();
+      if (check('RPAREN')) { advance(); return { type: 'Tuple', items: [], line }; }
+      const first = parseExpr();
+      if (check('COMMA')) {
+        const items = [first];
+        while (match('COMMA')) {
+          if (check('RPAREN')) break;
+          items.push(parseExpr());
+        }
+        expect('RPAREN');
+        return { type: 'Tuple', items, line };
+      }
       expect('RPAREN');
-      return expr;
+      return first;
     }
 
     if (t.type === 'IDENT') {
@@ -222,9 +240,8 @@ export function parse(tokens) {
       const line = t.line;
       advance();
 
-      // Builtin call
       if (BUILTINS.has(name) && check('LPAREN')) {
-        advance(); // consume '('
+        advance();
         const args = [];
         if (!check('RPAREN')) {
           args.push(parseExpr());
@@ -243,5 +260,9 @@ export function parse(tokens) {
     throw new ParseError(`Expressão inválida: "${t.value !== undefined ? t.value : t.type}"`, t.line);
   }
 
-  return parseProgram();
+  return { parseProgram, parseExpr };
+}
+
+export function parse(tokens) {
+  return createParser(tokens).parseProgram();
 }

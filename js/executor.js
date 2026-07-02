@@ -62,6 +62,22 @@ export function execute(ast, inputs) {
     return String(v);
   }
 
+  // "fmt %s %d" % (a, b)  —  Python-style string formatting
+  function pythonStringFormat(fmt, args, ln) {
+    let i = 0;
+    return fmt.replace(/%(?:\.(\d+))?([sdif%])/g, (_, prec, spec) => {
+      if (spec === '%') return '%';
+      if (i >= args.length) throw new RuntimeError('Poucos argumentos para formatação de string', ln);
+      const arg = args[i++];
+      if (spec === 'd' || spec === 'i') return String(Math.trunc(Number(arg)));
+      if (spec === 'f') {
+        const dec = prec != null ? parseInt(prec, 10) : 6;
+        return Number(arg).toFixed(dec);
+      }
+      return toStr(arg); // %s
+    });
+  }
+
   function evalExpr(node, stmtLine) {
     if (stopped) return null;
     const ln = node.line || stmtLine;
@@ -86,6 +102,19 @@ export function execute(ast, inputs) {
         break;
       }
 
+      case 'Tuple': return node.items.map(item => evalExpr(item, stmtLine));
+
+      case 'FString': {
+        let result = '';
+        for (const part of node.parts) {
+          if (part.kind === 'lit') { result += part.value; continue; }
+          const val = evalExpr(part.ast, stmtLine);
+          if (stopped) return null;
+          result += toStr(val);
+        }
+        return result;
+      }
+
       case 'BinOp': {
         if (node.op === 'and') {
           const l = evalExpr(node.left, stmtLine);
@@ -97,6 +126,12 @@ export function execute(ast, inputs) {
         }
         const l = evalExpr(node.left, stmtLine);
         const r = evalExpr(node.right, stmtLine);
+
+        // String % formatting must be checked before numeric type guard
+        if (node.op === '%' && typeof l === 'string') {
+          return pythonStringFormat(l, Array.isArray(r) ? r : [r], ln);
+        }
+
         const numOps = ['-', '*', '/', '%', '**', '<', '>', '<=', '>='];
         if (numOps.includes(node.op) && (typeof l !== 'number' || typeof r !== 'number')) {
           throw new RuntimeError(

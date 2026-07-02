@@ -96,12 +96,49 @@ export function tokenize(source) {
         continue;
       }
 
-      // Identifier, keyword, True, False
+      // Identifier, keyword, True, False, f-string
       if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '_') {
         let s = '';
         while (pos < raw.length && ((raw[pos] >= 'a' && raw[pos] <= 'z') || (raw[pos] >= 'A' && raw[pos] <= 'Z') || (raw[pos] >= '0' && raw[pos] <= '9') || raw[pos] === '_')) {
           s += raw[pos++];
         }
+
+        // F-string: f"..." or f'...'
+        if ((s === 'f' || s === 'F') && pos < raw.length && (raw[pos] === '"' || raw[pos] === "'")) {
+          const quote = raw[pos++];
+          const parts = [];
+          let lit = '';
+          while (pos < raw.length && raw[pos] !== quote) {
+            if (raw[pos] === '{') {
+              if (raw[pos + 1] === '{') { lit += '{'; pos += 2; continue; }
+              if (lit) { parts.push({ kind: 'lit', value: lit }); lit = ''; }
+              pos++; // skip {
+              let depth = 1, exprSrc = '';
+              while (pos < raw.length) {
+                if (raw[pos] === '{') depth++;
+                else if (raw[pos] === '}') { if (!--depth) break; }
+                exprSrc += raw[pos++];
+              }
+              if (raw[pos] !== '}') throw new LexError('F-string: expressão não fechada com }', lineNum);
+              pos++; // skip }
+              parts.push({ kind: 'expr', src: exprSrc });
+            } else if (raw[pos] === '}' && raw[pos + 1] === '}') {
+              lit += '}'; pos += 2;
+            } else if (raw[pos] === '\\' && pos + 1 < raw.length) {
+              const esc = raw[++pos];
+              lit += esc === 'n' ? '\n' : esc === 't' ? '\t' : esc;
+              pos++;
+            } else {
+              lit += raw[pos++];
+            }
+          }
+          if (pos >= raw.length) throw new LexError('F-string não terminada', lineNum);
+          pos++; // closing quote
+          if (lit) parts.push({ kind: 'lit', value: lit });
+          tokens.push({ type: 'FSTRING', parts, line: lineNum });
+          continue;
+        }
+
         if (s === 'True')  { tokens.push({ type: 'BOOL', value: true,  line: lineNum }); continue; }
         if (s === 'False') { tokens.push({ type: 'BOOL', value: false, line: lineNum }); continue; }
         if (KEYWORDS.has(s)) { tokens.push({ type: 'KW', value: s, line: lineNum }); continue; }
