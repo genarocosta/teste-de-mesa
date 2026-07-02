@@ -7,6 +7,9 @@ import { tokenize } from './lexer.js';
 import { parse }  from './parser.js';
 import { execute } from './executor.js';
 import { EXEMPLOS } from './exemplos.js';
+import { VERSION } from './version.js';
+
+document.getElementById('app-version').textContent = VERSION;
 
 // DOM refs
 const modoEdicao    = document.getElementById('modo-edicao');
