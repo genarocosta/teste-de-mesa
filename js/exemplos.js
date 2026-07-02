@@ -1,6 +1,14 @@
 export const EXEMPLOS = [
   // ── Seção 1: Sequencial ──────────────────────────────────────────────────
   {
+    titulo: 'Saudar usuário',
+    secao: 'Sequencial',
+    entradas: ['Carlos'],
+    codigo: `# Leia o nome do usuário e exiba uma mensagem de boas-vindas.
+nome = input("Seu nome: ")
+print(f"Olá, {nome}! Bem-vindo(a) ao curso de Python.")`,
+  },
+  {
     titulo: 'Operações entre dois números',
     secao: 'Sequencial',
     entradas: ['10', '3'],
@@ -8,10 +16,10 @@ export const EXEMPLOS = [
 # o produto e o quociente (divisão real) entre eles.
 a = int(input("Primeiro número: "))
 b = int(input("Segundo número: "))
-print("Soma: " + str(a + b))
-print("Diferença: " + str(a - b))
-print("Produto: " + str(a * b))
-print("Quociente: " + str(a / b))`,
+print(f"Soma: {a + b}")
+print(f"Diferença: {a - b}")
+print(f"Produto: {a * b}")
+print(f"Quociente: {a / b}")`,
   },
   {
     titulo: 'Média aritmética de três notas',
@@ -22,7 +30,7 @@ n1 = float(input("Nota 1: "))
 n2 = float(input("Nota 2: "))
 n3 = float(input("Nota 3: "))
 media = (n1 + n2 + n3) / 3
-print("Média: " + str(media))`,
+print("Média: %.2f" % media)`,
   },
   {
     titulo: 'Celsius para Fahrenheit',
@@ -32,7 +40,18 @@ print("Média: " + str(media))`,
 # Fórmula: F = C * 9/5 + 32
 c = float(input("Temperatura em Celsius: "))
 f = c * 9 / 5 + 32
-print("Fahrenheit: " + str(f))`,
+print(f"{c}°C = {f}°F")`,
+  },
+  {
+    titulo: 'Converter segundos',
+    secao: 'Sequencial',
+    entradas: ['3661'],
+    codigo: `# Leia um total de segundos e exiba em horas, minutos e segundos.
+total = int(input("Segundos: "))
+h = int(total / 3600)
+m = int((total % 3600) / 60)
+s = total % 60
+print(f"{h}h {m}min {s}s")`,
   },
   {
     titulo: 'Aumento de salário (15%)',
@@ -41,8 +60,8 @@ print("Fahrenheit: " + str(f))`,
     codigo: `# Leia o salário de um funcionário e exiba o novo salário
 # após um aumento de 15%.
 salario = float(input("Salário atual: "))
-novo_salario = salario * 1.15
-print("Novo salário: " + str(novo_salario))`,
+novo = salario * 1.15
+print("Novo salário: R$ %.2f" % novo)`,
   },
   {
     titulo: 'Hipotenusa (Pitágoras)',
@@ -52,8 +71,8 @@ print("Novo salário: " + str(novo_salario))`,
 # Teorema de Pitágoras: h = sqrt(a² + b²)
 a = float(input("Cateto a: "))
 b = float(input("Cateto b: "))
-hipotenusa = (a ** 2 + b ** 2) ** 0.5
-print("Hipotenusa: " + str(hipotenusa))`,
+h = (a ** 2 + b ** 2) ** 0.5
+print("Hipotenusa: %.4f" % h)`,
   },
   {
     titulo: 'IMC',
@@ -64,7 +83,7 @@ print("Hipotenusa: " + str(hipotenusa))`,
 peso = float(input("Peso (kg): "))
 altura = float(input("Altura (m): "))
 imc = peso / altura ** 2
-print("IMC: " + str(imc))`,
+print("IMC: %.2f" % imc)`,
   },
 
   // ── Seção 2: Seleção ─────────────────────────────────────────────────────
@@ -75,9 +94,9 @@ print("IMC: " + str(imc))`,
     codigo: `# Leia um número inteiro e informe se ele é par ou ímpar.
 n = int(input("Digite um número: "))
 if n % 2 == 0:
-    print("Par")
+    print(f"{n} é par")
 else:
-    print("Ímpar")`,
+    print(f"{n} é ímpar")`,
   },
   {
     titulo: 'Maior de dois números',
@@ -87,9 +106,24 @@ else:
 a = int(input("Primeiro número: "))
 b = int(input("Segundo número: "))
 if a > b:
-    print("Maior: " + str(a))
+    print(f"Maior: {a}")
 else:
-    print("Maior: " + str(b))`,
+    print(f"Maior: {b}")`,
+  },
+  {
+    titulo: 'Maior de três números',
+    secao: 'Seleção',
+    entradas: ['15', '8', '23'],
+    codigo: `# Leia três números e exiba o maior deles.
+a = int(input("A: "))
+b = int(input("B: "))
+c = int(input("C: "))
+if a >= b and a >= c:
+    print(f"Maior: {a}")
+elif b >= c:
+    print(f"Maior: {b}")
+else:
+    print(f"Maior: {c}")`,
   },
   {
     titulo: 'Aprovação escolar',
@@ -100,13 +134,34 @@ else:
 n1 = float(input("Nota 1: "))
 n2 = float(input("Nota 2: "))
 media = (n1 + n2) / 2
-print("Média: " + str(media))
+print("Média: %.1f" % media)
 if media >= 7:
     print("Aprovado")
 elif media >= 4:
     print("Recuperação")
 else:
     print("Reprovado")`,
+  },
+  {
+    titulo: 'Equação do 2° grau',
+    secao: 'Seleção',
+    entradas: ['1', '-5', '6'],
+    codigo: `# Resolva a equação ax² + bx + c = 0.
+# Δ = b² - 4ac
+a = float(input("a: "))
+b = float(input("b: "))
+c = float(input("c: "))
+delta = b ** 2 - 4 * a * c
+if delta < 0:
+    print("Sem raízes reais")
+elif delta == 0:
+    x = -b / (2 * a)
+    print(f"Raiz única: {x}")
+else:
+    x1 = (-b + delta ** 0.5) / (2 * a)
+    x2 = (-b - delta ** 0.5) / (2 * a)
+    print(f"x1 = {x1}")
+    print(f"x2 = {x2}")`,
   },
   {
     titulo: 'Ano bissexto',
@@ -116,9 +171,9 @@ else:
 # Bissexto: divisível por 4 e não por 100, ou divisível por 400.
 ano = int(input("Ano: "))
 if (ano % 4 == 0 and ano % 100 != 0) or ano % 400 == 0:
-    print(str(ano) + " é bissexto")
+    print(f"{ano} é bissexto")
 else:
-    print(str(ano) + " não é bissexto")`,
+    print(f"{ano} não é bissexto")`,
   },
   {
     titulo: 'Classificação do IMC',
@@ -130,7 +185,7 @@ else:
 peso = float(input("Peso (kg): "))
 altura = float(input("Altura (m): "))
 imc = peso / altura ** 2
-print("IMC: " + str(imc))
+print("IMC: %.2f" % imc)
 if imc < 18.5:
     print("Abaixo do peso")
 elif imc < 25:
@@ -181,7 +236,7 @@ else:
 n = int(input("Número: "))
 i = 1
 while i <= 10:
-    print(str(n) + " x " + str(i) + " = " + str(n * i))
+    print(f"{n} x {i} = {n * i}")
     i = i + 1`,
   },
   {
@@ -195,7 +250,23 @@ i = 1
 while i <= n:
     fat = fat * i
     i = i + 1
-print(str(n) + "! = " + str(fat))`,
+print(f"{n}! = {fat}")`,
+  },
+  {
+    titulo: 'Fibonacci',
+    secao: 'Repetição',
+    entradas: ['7'],
+    codigo: `# Leia n e exiba os n primeiros termos da sequência de Fibonacci.
+n = int(input("Quantos termos: "))
+a = 0
+b = 1
+i = 1
+while i <= n:
+    print(f"Termo {i}: {a}")
+    temp = a + b
+    a = b
+    b = temp
+    i = i + 1`,
   },
   {
     titulo: 'Soma até digitar zero',
@@ -207,7 +278,7 @@ n = int(input("Número (0 para parar): "))
 while n != 0:
     soma = soma + n
     n = int(input("Número (0 para parar): "))
-print("Soma: " + str(soma))`,
+print(f"Soma: {soma}")`,
   },
   {
     titulo: 'Verificar número primo',
@@ -225,9 +296,9 @@ else:
             primo = 0
         i = i + 1
     if primo == 1:
-        print(str(n) + " é primo")
+        print(f"{n} é primo")
     else:
-        print(str(n) + " não é primo")`,
+        print(f"{n} não é primo")`,
   },
   {
     titulo: 'MDC (Algoritmo de Euclides)',
@@ -241,7 +312,23 @@ while b != 0:
     resto = a % b
     a = b
     b = resto
-print("MDC: " + str(a))`,
+print(f"MDC: {a}")`,
+  },
+  {
+    titulo: 'Crescimento populacional',
+    secao: 'Repetição',
+    entradas: [],
+    codigo: `# Cidade A: 80.000 hab, cresce 3% ao ano.
+# Cidade B: 200.000 hab, cresce 1,5% ao ano.
+# Em quantos anos A ultrapassa B?
+pop_a = 80000
+pop_b = 200000
+anos = 0
+while pop_a <= pop_b:
+    pop_a = pop_a * 1.03
+    pop_b = pop_b * 1.015
+    anos = anos + 1
+print(f"A ultrapassa B em {anos} anos")`,
   },
   {
     titulo: 'Jogo de adivinhação',
@@ -260,7 +347,7 @@ while palpite != secreto:
         print("Menor! Tente de novo.")
     palpite = int(input("Seu palpite (1-100): "))
 tentativas = tentativas + 1
-print("Acertou em " + str(tentativas) + " tentativas!")`,
+print(f"Acertou em {tentativas} tentativas!")`,
   },
   {
     titulo: 'Contagem regressiva',
