@@ -174,7 +174,7 @@ function createParser(tokens) {
 
   function parseMul() {
     let left = parsePow();
-    while (check('OP') && (peek().value === '*' || peek().value === '/' || peek().value === '%')) {
+    while (check('OP') && (peek().value === '*' || peek().value === '/' || peek().value === '//' || peek().value === '%')) {
       const { value: op, line } = advance();
       left = { type: 'BinOp', op, left, right: parsePow(), line };
     }

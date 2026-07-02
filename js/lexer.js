@@ -148,7 +148,7 @@ export function tokenize(source) {
 
       // Two-character operators (check before single-char)
       const two = raw.slice(pos, pos + 2);
-      if (['**', '==', '!=', '<=', '>='].includes(two)) {
+      if (['**', '//', '==', '!=', '<=', '>='].includes(two)) {
         tokens.push({ type: 'OP', value: two, line: lineNum });
         pos += 2;
         continue;

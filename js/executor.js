@@ -132,7 +132,7 @@ export function execute(ast, inputs) {
           return pythonStringFormat(l, Array.isArray(r) ? r : [r], ln);
         }
 
-        const numOps = ['-', '*', '/', '%', '**', '<', '>', '<=', '>='];
+        const numOps = ['-', '*', '/', '%', '//', '**', '<', '>', '<=', '>='];
         if (numOps.includes(node.op) && (typeof l !== 'number' || typeof r !== 'number')) {
           throw new RuntimeError(
             `Operador '${node.op}' requer números, recebeu ${typeof l} e ${typeof r}`, ln
@@ -149,6 +149,10 @@ export function execute(ast, inputs) {
           case '/': {
             if (r === 0) throw new RuntimeError('Divisão por zero', ln);
             return l / r;
+          }
+          case '//': {
+            if (r === 0) throw new RuntimeError('Divisão inteira por zero', ln);
+            return Math.floor(l / r);
           }
           case '%': {
             if (r === 0) throw new RuntimeError('Módulo por zero', ln);
