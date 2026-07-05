@@ -368,9 +368,14 @@ export function execute(ast, inputs) {
         const text = typeof desc === 'string' ? desc : desc.text;
         const html = typeof desc === 'string' ? null : desc.html;
 
+        // Literal assignments (x = 5) don't highlight: yellow marks values
+        // coming from expressions, input or other variables
+        const isLiteral = ['Num', 'Str', 'Bool'].includes(stmt.value.type) ||
+          (stmt.value.type === 'UnaryOp' && stmt.value.op === '-' && stmt.value.operand.type === 'Num');
+
         const prevVal = JSON.stringify(vars[stmt.name]);
         vars[stmt.name] = val;
-        const changed = JSON.stringify(val) !== prevVal ? [stmt.name] : [];
+        const changed = (!isLiteral && JSON.stringify(val) !== prevVal) ? [stmt.name] : [];
         addStep(stmt.line, changed, text, null, { html, readVars });
         break;
       }
