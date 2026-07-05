@@ -51,7 +51,8 @@ export class Controls {
     if (this.#steps.length === 0) { this.#explicacaoEl.textContent = ''; return; }
     const step = this.#steps[idx];
     const total = this.#steps.length;
-    const prefix = `Passo ${idx + 1} de ${total}: `;
+    const linha = step.line != null ? `, linha ${step.line}` : '';
+    const prefix = `Passo ${idx + 1} de ${total}${linha}: `;
     if (step.error) {
       this.#explicacaoEl.textContent = prefix + step.errorMessage;
       this.#explicacaoEl.style.color = '#dc2626';

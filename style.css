@@ -224,6 +224,7 @@ button {
 /* CONTROLES */
 #controles-execucao {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
@@ -233,13 +234,14 @@ button {
 }
 #slider-steps { flex: 1; }
 #explicacao-box {
-  flex: 2;
+  flex: 1 1 100%;
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 4px;
   padding: 6px 10px;
   font-size: 13px;
-  min-height: 32px;
+  min-height: 48px;
+  line-height: 1.5;
 }
 
 /* CODEMIRROR CUSTOMIZATIONS */

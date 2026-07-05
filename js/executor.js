@@ -105,6 +105,33 @@ export function execute(ast, inputs) {
     return s;
   }
 
+  const CONV_NAME = { int: 'número inteiro', float: 'decimal', str: 'texto' };
+
+  // Rich explanation for an assignment, describing the right-hand side
+  function describeAssign(name, node, val, consumed) {
+    const assoc = `é associado à variável com nome "${name}"`;
+    if (node.type === 'Call' && node.name === 'input') {
+      return `A função input lê o valor texto ${fmt(consumed[0])} do teclado. Esse valor ${assoc}.`;
+    }
+    if (node.type === 'Call' && CONV_NAME[node.name]) {
+      const arg = node.args[0];
+      if (arg && arg.type === 'Call' && arg.name === 'input' && consumed.length > 0) {
+        return `A função input lê o valor texto ${fmt(consumed[0])} do teclado. ` +
+          `Esse valor é convertido em ${CONV_NAME[node.name]} pela função ${node.name} ` +
+          `e o resultado dessa conversão ${assoc}.`;
+      }
+      return `O valor é convertido em ${CONV_NAME[node.name]} pela função ${node.name}, ` +
+        `resultando em ${fmt(val)}, que ${assoc}.`;
+    }
+    if (node.type === 'Num' || node.type === 'Str' || node.type === 'Bool') {
+      return `O valor ${fmt(val)} ${assoc}.`;
+    }
+    if (node.type === 'Ident') {
+      return `O valor da variável ${node.name} (${fmt(val)}) ${assoc}.`;
+    }
+    return `A expressão é avaliada resultando em ${fmt(val)}. Esse valor ${assoc}.`;
+  }
+
   function evalExpr(node, stmtLine) {
     if (stopped) return null;
     const ln = node.line || stmtLine;
@@ -203,7 +230,7 @@ export function execute(ast, inputs) {
           case 'print': {
             const out = args.map(printFmt).join(' ');
             screen += out + '\n';
-            addStep(ln, [], `Linha ${ln}: print exibe: ${out}`);
+            addStep(ln, [], `A função print exibe na tela: ${out}`);
             return null;
           }
           case 'input': {
@@ -212,7 +239,7 @@ export function execute(ast, inputs) {
             if (prompt) screen += prompt;
             const val = inputs[inputIdx++];
             screen += val + '\n';
-            addStep(ln, [], `Linha ${ln}: input lê o valor ${fmt(val)} do teclado`);
+            addStep(ln, [], `A função input lê o valor texto ${fmt(val)} do teclado.`);
             return val;
           }
           case 'int': {
@@ -245,15 +272,17 @@ export function execute(ast, inputs) {
 
     switch (stmt.type) {
       case 'Assign': {
+        const inputsBefore = inputIdx;
         let val;
         try { val = evalExpr(stmt.value, stmt.line); }
         catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
         if (stopped) return;
 
+        const consumed = inputs.slice(inputsBefore, inputIdx);
         const prevVal = JSON.stringify(vars[stmt.name]);
         vars[stmt.name] = val;
         const changed = JSON.stringify(val) !== prevVal ? [stmt.name] : [];
-        addStep(stmt.line, changed, `Linha ${stmt.line}: ${stmt.name} recebe ${fmt(val)}`);
+        addStep(stmt.line, changed, describeAssign(stmt.name, stmt.value, val, consumed));
         break;
       }
 
@@ -269,7 +298,7 @@ export function execute(ast, inputs) {
         catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
 
         if (condVal) {
-          addStep(stmt.line, [], `Linha ${stmt.line}: condição if é verdadeira, entra no bloco`);
+          addStep(stmt.line, [], 'Condição do if é verdadeira, entra no bloco.');
           execBlock(stmt.then);
         } else {
           let entered = false;
@@ -279,21 +308,21 @@ export function execute(ast, inputs) {
             try { elifVal = evalExpr(elif.cond, elif.line); }
             catch(e) { addStep(elif.line, [], e.message, e.message); return; }
             if (elifVal) {
-              addStep(elif.line, [], `Linha ${elif.line}: condição elif é verdadeira, entra no bloco`);
+              addStep(elif.line, [], 'Condição do elif é verdadeira, entra no bloco.');
               execBlock(elif.body);
               entered = true;
               break;
             } else {
-              addStep(elif.line, [], `Linha ${elif.line}: condição elif é falsa`);
+              addStep(elif.line, [], 'Condição do elif é falsa.');
             }
           }
           if (!entered) {
             if (stmt.else) {
               const el = stmt.elseLine || stmt.line;
-              addStep(el, [], `Linha ${el}: condição if é falsa, entra no else`);
+              addStep(el, [], 'Condição do if é falsa, entra no else.');
               execBlock(stmt.else);
             } else {
-              addStep(stmt.line, [], `Linha ${stmt.line}: condição if é falsa, nenhum bloco executado`);
+              addStep(stmt.line, [], 'Condição do if é falsa, nenhum bloco executado.');
             }
           }
         }
@@ -311,11 +340,11 @@ export function execute(ast, inputs) {
           catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
 
           if (!condVal) {
-            addStep(stmt.line, [], `Linha ${stmt.line}: condição while é falsa, sai do laço`);
+            addStep(stmt.line, [], 'Condição do while é falsa, sai do laço.');
             break;
           }
 
-          addStep(stmt.line, [], `Linha ${stmt.line}: condição while é verdadeira, entra no laço`);
+          addStep(stmt.line, [], 'Condição do while é verdadeira, entra no laço.');
           execBlock(stmt.body);
           if (stopped) return;
 
