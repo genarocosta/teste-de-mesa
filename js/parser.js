@@ -119,17 +119,24 @@ function createParser(tokens) {
     return { type: 'While', cond, body, line };
   }
 
+  function expectEndOfStmt() {
+    if (match('NEWLINE') || check('EOF') || check('DEDENT')) return;
+    const t = peek();
+    const shown = t.value !== undefined ? t.value : t.type;
+    throw new ParseError(`Conteúdo inesperado após o comando: "${shown}"`, t.line);
+  }
+
   function parseAssignOrExpr() {
     const line = peek().line;
     if (check('IDENT') && tokens[pos + 1] && tokens[pos + 1].type === 'OP' && tokens[pos + 1].value === '=') {
       const name = advance().value;
       advance(); // consume '='
       const value = parseExpr();
-      match('NEWLINE');
+      expectEndOfStmt();
       return { type: 'Assign', name, value, line };
     }
     const expr = parseExpr();
-    match('NEWLINE');
+    expectEndOfStmt();
     return { type: 'ExprStmt', expr, line };
   }
 
