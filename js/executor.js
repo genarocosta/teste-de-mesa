@@ -106,6 +106,18 @@ export function execute(ast, inputs) {
   }
 
   const CONV_NAME = { int: 'número inteiro', float: 'decimal', str: 'texto' };
+  let suppressInputStep = false;
+
+  // True when describeAssign will narrate the input() read itself,
+  // making a separate input step redundant
+  function assignDescribesInput(node) {
+    if (node.type === 'Call' && node.name === 'input') return true;
+    if (node.type === 'Call' && CONV_NAME[node.name]) {
+      const a = node.args[0];
+      return !!(a && a.type === 'Call' && a.name === 'input');
+    }
+    return false;
+  }
 
   // Rich explanation for an assignment, describing the right-hand side
   function describeAssign(name, node, val, consumed) {
@@ -239,7 +251,7 @@ export function execute(ast, inputs) {
             if (prompt) screen += prompt;
             const val = inputs[inputIdx++];
             screen += val + '\n';
-            addStep(ln, [], `A função input lê o valor texto ${fmt(val)} do teclado.`);
+            if (!suppressInputStep) addStep(ln, [], `A função input lê o valor texto ${fmt(val)} do teclado.`);
             return val;
           }
           case 'int': {
@@ -274,8 +286,10 @@ export function execute(ast, inputs) {
       case 'Assign': {
         const inputsBefore = inputIdx;
         let val;
+        suppressInputStep = assignDescribesInput(stmt.value);
         try { val = evalExpr(stmt.value, stmt.line); }
         catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
+        finally { suppressInputStep = false; }
         if (stopped) return;
 
         const consumed = inputs.slice(inputsBefore, inputIdx);
