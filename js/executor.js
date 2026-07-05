@@ -78,6 +78,33 @@ export function execute(ast, inputs) {
     });
   }
 
+  // f-string format spec: {x:.2f} {x:d} {x:>8} etc.
+  function applyFormatSpec(val, spec, ln) {
+    const m = spec.match(/^([<>^]?)(\d*)(?:\.(\d+))?([dfs]?)$/);
+    if (!m) throw new RuntimeError(`Formato '{:${spec}}' não suportado`, ln);
+    const [, align, width, prec, type] = m;
+    let s;
+    if (type === 'f') {
+      if (typeof val !== 'number') throw new RuntimeError(`Formato 'f' requer número, recebeu ${typeof val}`, ln);
+      s = val.toFixed(prec != null ? parseInt(prec, 10) : 6);
+    } else if (type === 'd') {
+      if (typeof val !== 'number' || !Number.isInteger(val)) throw new RuntimeError(`Formato 'd' requer inteiro`, ln);
+      s = String(val);
+    } else {
+      if (prec != null && typeof val === 'number') s = val.toFixed(parseInt(prec, 10));
+      else s = toStr(val);
+    }
+    const w = width ? parseInt(width, 10) : 0;
+    if (s.length < w) {
+      const pad = ' '.repeat(w - s.length);
+      if (align === '<') s = s + pad;
+      else if (align === '^') { const half = Math.floor((w - s.length) / 2); s = ' '.repeat(half) + s + ' '.repeat(w - s.length - half); }
+      else if (align === '>') s = pad + s;
+      else s = typeof val === 'number' ? pad + s : s + pad; // Python default: numbers right, strings left
+    }
+    return s;
+  }
+
   function evalExpr(node, stmtLine) {
     if (stopped) return null;
     const ln = node.line || stmtLine;
@@ -110,7 +137,7 @@ export function execute(ast, inputs) {
           if (part.kind === 'lit') { result += part.value; continue; }
           const val = evalExpr(part.ast, stmtLine);
           if (stopped) return null;
-          result += toStr(val);
+          result += part.spec ? applyFormatSpec(val, part.spec, ln) : toStr(val);
         }
         return result;
       }

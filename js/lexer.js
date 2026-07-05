@@ -113,15 +113,21 @@ export function tokenize(source) {
               if (raw[pos + 1] === '{') { lit += '{'; pos += 2; continue; }
               if (lit) { parts.push({ kind: 'lit', value: lit }); lit = ''; }
               pos++; // skip {
-              let depth = 1, exprSrc = '';
+              let depth = 1, exprSrc = '', spec = null;
               while (pos < raw.length) {
                 if (raw[pos] === '{') depth++;
                 else if (raw[pos] === '}') { if (!--depth) break; }
-                exprSrc += raw[pos++];
+                else if (raw[pos] === ':' && depth === 1 && spec === null) {
+                  // Format spec: {expr:spec} — e.g. {media:.2f}
+                  spec = ''; pos++;
+                  continue;
+                }
+                if (spec !== null) spec += raw[pos++];
+                else exprSrc += raw[pos++];
               }
               if (raw[pos] !== '}') throw new LexError('F-string: expressão não fechada com }', lineNum);
               pos++; // skip }
-              parts.push({ kind: 'expr', src: exprSrc });
+              parts.push({ kind: 'expr', src: exprSrc, spec });
             } else if (raw[pos] === '}' && raw[pos + 1] === '}') {
               lit += '}'; pos += 2;
             } else if (raw[pos] === '\\' && pos + 1 < raw.length) {

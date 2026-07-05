@@ -211,7 +211,7 @@ function createParser(tokens) {
       const parts = t.parts.map(p => {
         if (p.kind === 'lit') return { kind: 'lit', value: p.value };
         const subToks = tokenize(p.src.trim());
-        return { kind: 'expr', ast: createParser(subToks).parseExpr() };
+        return { kind: 'expr', ast: createParser(subToks).parseExpr(), spec: p.spec || null };
       });
       return { type: 'FString', parts, line: t.line };
     }
