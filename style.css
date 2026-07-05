@@ -54,11 +54,68 @@ button {
   flex: 1;
   overflow: hidden;
 }
-#editor-container {
+#editor-area {
   flex: 2;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-right: 1px solid #e2e8f0;
 }
+#editor-container {
+  flex: 1;
+  overflow: hidden;
+}
+
+/* PRÓXIMOS PASSOS */
+#proximos-passos {
+  flex-shrink: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border-top: 1px solid #e2e8f0;
+  background: white;
+  padding: 10px 12px;
+}
+#proximos-passos h2 {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+#passos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.passo-item {
+  text-align: left;
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.passo-item:hover { background: #e0e7ff; border-color: #6366f1; }
+.passo-form-titulo { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+.passo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+.passo-campo input, .passo-campo select {
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: monospace;
+}
+.passo-form-botoes { display: flex; gap: 8px; }
+.passo-btn-inserir { background: #22c55e; color: white; }
+.passo-btn-cancelar { background: #e2e8f0; color: #475569; }
 #teclado-edicao {
   width: 170px;
   flex-shrink: 0;

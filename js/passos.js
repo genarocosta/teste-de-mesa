@@ -1,0 +1,163 @@
+// js/passos.js — painel "Próximos passos" do modo edição
+
+const TIPOS = [
+  { valor: 'int', rotulo: 'inteiro (int)' },
+  { valor: 'float', rotulo: 'decimal (float)' },
+  { valor: 'str', rotulo: 'texto (str)' },
+];
+
+const ACOES = [
+  {
+    id: 'ler',
+    rotulo: 'Ler um valor do teclado para uma variável existente',
+    campos: [
+      { nome: 'var', rotulo: 'Variável', tipo: 'var' },
+      { nome: 'prompt', rotulo: 'Texto exibido antes de ler (opcional)', tipo: 'texto', placeholder: 'Ex.: Nota 1: ' },
+    ],
+    gerar: d => `${d.var} = input(${d.prompt ? JSON.stringify(d.prompt) : ''})`,
+  },
+  {
+    id: 'converter',
+    rotulo: 'Converter uma variável para um tipo diferente',
+    campos: [
+      { nome: 'var', rotulo: 'Variável', tipo: 'var' },
+      { nome: 'tipo', rotulo: 'Novo tipo', tipo: 'tipo' },
+    ],
+    gerar: d => `${d.var} = ${d.tipo}(${d.var})`,
+  },
+  {
+    id: 'criar',
+    rotulo: 'Criar uma variável que receba o resultado de uma expressão aritmética',
+    campos: [
+      { nome: 'nome', rotulo: 'Nome da nova variável', tipo: 'texto', placeholder: 'Ex.: media' },
+      { nome: 'expr', rotulo: 'Expressão', tipo: 'texto', placeholder: 'Ex.: (n1 + n2) / 2' },
+    ],
+    gerar: d => `${d.nome} = ${d.expr}`,
+  },
+  {
+    id: 'atualizar',
+    rotulo: 'Atualizar o valor de uma variável com o resultado de uma expressão aritmética',
+    campos: [
+      { nome: 'var', rotulo: 'Variável', tipo: 'var' },
+      { nome: 'expr', rotulo: 'Expressão', tipo: 'texto', placeholder: 'Ex.: soma + n' },
+    ],
+    gerar: d => `${d.var} = ${d.expr}`,
+  },
+  {
+    id: 'repetir',
+    rotulo: 'Repetir enquanto uma condição for verdadeira',
+    campos: [
+      { nome: 'cond', rotulo: 'Condição', tipo: 'texto', placeholder: 'Ex.: i <= 10' },
+    ],
+    gerar: d => `while ${d.cond}:`,
+    nextIndent: 4,
+  },
+];
+
+export class ProximosPassos {
+  #editor;
+  #listaEl;
+  #formEl;
+
+  constructor(listaEl, formEl, editor) {
+    this.#editor = editor;
+    this.#listaEl = listaEl;
+    this.#formEl = formEl;
+
+    for (const acao of ACOES) {
+      const btn = document.createElement('button');
+      btn.className = 'passo-item';
+      btn.textContent = acao.rotulo;
+      btn.addEventListener('click', () => this.#abrirForm(acao));
+      listaEl.appendChild(btn);
+    }
+  }
+
+  // Variable names assigned in the code, in order of first assignment
+  #variaveis() {
+    const nomes = [];
+    const vistos = new Set();
+    for (const linha of this.#editor.getCode().split('\n')) {
+      const m = linha.match(/^\s*([a-zA-Z_]\w*)\s*=[^=]/);
+      if (m && !vistos.has(m[1])) { vistos.add(m[1]); nomes.push(m[1]); }
+    }
+    return nomes;
+  }
+
+  #abrirForm(acao) {
+    const form = this.#formEl;
+    form.innerHTML = '';
+    form.classList.remove('hidden');
+    this.#listaEl.classList.add('hidden');
+
+    const titulo = document.createElement('div');
+    titulo.className = 'passo-form-titulo';
+    titulo.textContent = acao.rotulo;
+    form.appendChild(titulo);
+
+    const inputs = {};
+    for (const campo of acao.campos) {
+      const label = document.createElement('label');
+      label.className = 'passo-campo';
+      label.appendChild(Object.assign(document.createElement('span'), { textContent: campo.rotulo }));
+
+      let input;
+      if (campo.tipo === 'var') {
+        input = document.createElement('select');
+        for (const nome of this.#variaveis()) {
+          input.appendChild(new Option(nome, nome));
+        }
+        if (input.options.length === 0) {
+          input.appendChild(new Option('— nenhuma variável no código —', ''));
+        }
+      } else if (campo.tipo === 'tipo') {
+        input = document.createElement('select');
+        for (const t of TIPOS) input.appendChild(new Option(t.rotulo, t.valor));
+      } else {
+        input = document.createElement('input');
+        input.type = 'text';
+        if (campo.placeholder) input.placeholder = campo.placeholder;
+      }
+      inputs[campo.nome] = input;
+      label.appendChild(input);
+      form.appendChild(label);
+    }
+
+    const botoes = document.createElement('div');
+    botoes.className = 'passo-form-botoes';
+
+    const btnInserir = document.createElement('button');
+    btnInserir.className = 'passo-btn-inserir';
+    btnInserir.textContent = 'Inserir';
+    btnInserir.addEventListener('click', () => {
+      const dados = {};
+      for (const campo of acao.campos) {
+        const raw = inputs[campo.nome].value;
+        const obrigatorio = campo.nome !== 'prompt';
+        if (obrigatorio && !raw.trim()) { inputs[campo.nome].focus(); return; }
+        // prompt keeps trailing spaces ("Nota 1: "); other fields are trimmed
+        dados[campo.nome] = campo.nome === 'prompt' ? raw : raw.trim();
+      }
+      this.#editor.insertLine(acao.gerar(dados), acao.nextIndent || 0);
+      this.#fecharForm();
+    });
+
+    const btnCancelar = document.createElement('button');
+    btnCancelar.className = 'passo-btn-cancelar';
+    btnCancelar.textContent = 'Cancelar';
+    btnCancelar.addEventListener('click', () => this.#fecharForm());
+
+    botoes.appendChild(btnInserir);
+    botoes.appendChild(btnCancelar);
+    form.appendChild(botoes);
+
+    const first = form.querySelector('input, select');
+    if (first) first.focus();
+  }
+
+  #fecharForm() {
+    this.#formEl.classList.add('hidden');
+    this.#formEl.innerHTML = '';
+    this.#listaEl.classList.remove('hidden');
+  }
+}

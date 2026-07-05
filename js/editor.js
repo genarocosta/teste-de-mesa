@@ -151,6 +151,28 @@ export class Editor {
     });
   }
 
+  // Insert a code line at the current line (replacing it if blank, or below it
+  // otherwise), keeping its indentation. Leaves the cursor on a fresh next
+  // line indented by the current indent + nextIndent extra spaces.
+  insertLine(text, nextIndent = 0) {
+    const state = this.#view.state;
+    const cur = state.doc.lineAt(state.selection.main.head);
+    const indent = cur.text.match(/^\s*/)[0];
+    const lineText = indent + text;
+    const nextLineText = indent + ' '.repeat(nextIndent);
+
+    let changes, cursorPos;
+    if (cur.text.trim() === '') {
+      changes = { from: cur.from, to: cur.to, insert: lineText + '\n' + nextLineText };
+      cursorPos = cur.from + lineText.length + 1 + nextLineText.length;
+    } else {
+      changes = { from: cur.to, insert: '\n' + lineText + '\n' + nextLineText };
+      cursorPos = cur.to + 1 + lineText.length + 1 + nextLineText.length;
+    }
+    this.#view.dispatch({ changes, selection: { anchor: cursorPos } });
+    this.#view.focus();
+  }
+
   setReadOnly(flag) {
     this.#view.dispatch({
       effects: this.#readonlyComp.reconfigure(EditorState.readOnly.of(flag)),

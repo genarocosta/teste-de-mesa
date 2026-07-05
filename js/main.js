@@ -8,6 +8,7 @@ import { parse }  from './parser.js';
 import { execute } from './executor.js';
 import { EXEMPLOS } from './exemplos.js';
 import { VERSION } from './version.js';
+import { ProximosPassos } from './passos.js';
 
 document.getElementById('app-version').textContent = VERSION;
 
@@ -32,6 +33,13 @@ const printView          = document.getElementById('print-view');
 
 // Editor (edit mode)
 const editor = new Editor(document.getElementById('editor-container'));
+
+// Próximos passos (edit mode helper)
+new ProximosPassos(
+  document.getElementById('passos-lista'),
+  document.getElementById('passo-form'),
+  editor
+);
 
 // Exec-mode editor (read-only clone — same CodeMirror instance, re-mounted)
 // We use a second Editor instance in exec mode for simplicity
