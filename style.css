@@ -60,7 +60,7 @@ button {
   border-right: 1px solid #e2e8f0;
 }
 #teclado-edicao {
-  width: 220px;
+  width: 170px;
   flex-shrink: 0;
   padding: 12px;
   overflow-y: auto;
@@ -77,10 +77,12 @@ button {
 }
 .teclado-item input {
   flex: 1;
+  min-width: 0;
   padding: 4px 6px;
   border: 1px solid #cbd5e1;
   border-radius: 4px;
   font-size: 13px;
+  text-align: center;
 }
 .teclado-item .btn-remove {
   background: #fee2e2;
@@ -101,7 +103,7 @@ button {
   border-right: 1px solid #e2e8f0;
 }
 #exec-teclado {
-  width: 180px;
+  width: 100px;
   flex-shrink: 0;
   padding: 12px;
   overflow-y: auto;
@@ -203,6 +205,7 @@ button {
   margin-bottom: 4px;
   border-radius: 3px;
   background: #f1f5f9;
+  text-align: center;
 }
 .exec-teclado-item.consumed {
   text-decoration: line-through;
