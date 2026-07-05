@@ -44,6 +44,23 @@ const ACOES = [
     gerar: d => `${d.var} = ${d.expr}`,
   },
   {
+    id: 'incrementar',
+    rotulo: 'Somar o valor 1 ao valor associado a uma variável',
+    campos: [
+      { nome: 'var', rotulo: 'Variável', tipo: 'var' },
+    ],
+    gerar: d => `${d.var} = ${d.var} + 1`,
+  },
+  {
+    id: 'acumular',
+    rotulo: 'Acumular o valor de uma variável em outra existente',
+    campos: [
+      { nome: 'origem', rotulo: 'Variável com o valor a acumular', tipo: 'var' },
+      { nome: 'destino', rotulo: 'Variável acumuladora', tipo: 'var' },
+    ],
+    gerar: d => `${d.destino} = ${d.destino} + ${d.origem}`,
+  },
+  {
     id: 'condicionar',
     rotulo: 'Condicionar a execução de um bloco de comandos se uma expressão é verdadeira',
     campos: [
