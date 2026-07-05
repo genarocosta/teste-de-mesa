@@ -182,6 +182,26 @@ export class Editor {
     this.#view.focus();
   }
 
+  // Close the current block: reduce indentation by one level (4 spaces).
+  // On a blank line, dedents it in place; otherwise opens a dedented line below.
+  closeBlock() {
+    const state = this.#view.state;
+    const cur = state.doc.lineAt(state.selection.main.head);
+    const indent = cur.text.match(/^\s*/)[0];
+    const newIndent = indent.slice(0, Math.max(0, indent.length - 4));
+
+    let changes, cursorPos;
+    if (cur.text.trim() === '') {
+      changes = { from: cur.from, to: cur.to, insert: newIndent };
+      cursorPos = cur.from + newIndent.length;
+    } else {
+      changes = { from: cur.to, insert: '\n' + newIndent };
+      cursorPos = cur.to + 1 + newIndent.length;
+    }
+    this.#view.dispatch({ changes, selection: { anchor: cursorPos } });
+    this.#view.focus();
+  }
+
   setReadOnly(flag) {
     this.#view.dispatch({
       effects: this.#readonlyComp.reconfigure(EditorState.readOnly.of(flag)),

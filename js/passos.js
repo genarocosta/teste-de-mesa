@@ -86,6 +86,12 @@ const ACOES = [
     gerar: d => `while ${d.cond}:`,
     nextIndent: 4,
   },
+  {
+    id: 'fechar',
+    rotulo: 'Fechar o bloco de comandos atual',
+    campos: [],
+    executar: editor => editor.closeBlock(),
+  },
 ];
 
 export class ProximosPassos {
@@ -93,6 +99,7 @@ export class ProximosPassos {
   #listaEl;
   #formEl;
   #btnSenao = null;
+  #btnFechar = null;
 
   constructor(listaEl, formEl, editor) {
     this.#editor = editor;
@@ -106,15 +113,25 @@ export class ProximosPassos {
       btn.addEventListener('click', () => this.#abrirForm(acao));
       listaEl.appendChild(btn);
       if (acao.id === 'senao') this.#btnSenao = btn;
+      if (acao.id === 'fechar') this.#btnFechar = btn;
     }
 
     editor.onCursorChange(() => this.#atualizarVisibilidade());
     this.#atualizarVisibilidade();
   }
 
+  #cursorIndent() {
+    const lines = this.#editor.getCode().split('\n');
+    const cur = lines[this.#editor.getCursorLine() - 1] || '';
+    return cur.match(/^\s*/)[0].length;
+  }
+
   #atualizarVisibilidade() {
     if (this.#btnSenao) {
       this.#btnSenao.classList.toggle('hidden', !this.#temCondicionalAlinhada());
+    }
+    if (this.#btnFechar) {
+      this.#btnFechar.classList.toggle('hidden', this.#cursorIndent() < 4);
     }
   }
 
@@ -150,6 +167,11 @@ export class ProximosPassos {
   }
 
   #abrirForm(acao) {
+    // Actions with custom behavior (no code line generated)
+    if (acao.executar) {
+      acao.executar(this.#editor);
+      return;
+    }
     // Actions with no fields insert straight away
     if (acao.campos.length === 0) {
       this.#editor.insertLine(acao.gerar({}), acao.nextIndent || 0, acao.dedent || 0);
