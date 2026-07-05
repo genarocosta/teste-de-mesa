@@ -1,0 +1,4 @@
+vendor-build/
+.playwright-mcp/
+*.png
+nohup.out

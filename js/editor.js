@@ -1,8 +1,10 @@
 // js/editor.js
-import { EditorState, StateField, StateEffect, Compartment } from '@codemirror/state';
-import { EditorView, lineNumbers, Decoration, WidgetType } from '@codemirror/view';
-import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
-import { python } from '@codemirror/lang-python';
+import {
+  EditorState, StateField, StateEffect, Compartment,
+  EditorView, lineNumbers, Decoration, WidgetType,
+  syntaxHighlighting, defaultHighlightStyle,
+  python,
+} from '../vendor/codemirror.js';
 import { tokenize, LexError } from './lexer.js';
 import { parse, ParseError } from './parser.js';
 
