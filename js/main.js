@@ -322,14 +322,42 @@ function buildPrintView() {
   });
   printView.appendChild(pre);
 
-  // Entradas do teclado
-  if (currentInputValues.length > 0) {
-    printView.appendChild(el('h2', null, 'Teclado'));
-    printView.appendChild(el('div', 'print-entradas', currentInputValues.join('   ')));
-  }
+  // Teclado e execução lado a lado
+  const lado = el('div', 'print-lado-a-lado');
 
-  // Tabela do teste de mesa: uma linha por passo, explicação ao lado da linha
-  printView.appendChild(el('h2', null, 'Execução'));
+  const colTeclado = el('div', 'print-col-teclado');
+  colTeclado.appendChild(el('h2', null, 'Teclado'));
+  for (const val of currentInputValues) {
+    colTeclado.appendChild(el('div', 'print-teclado-item', val));
+  }
+  lado.appendChild(colTeclado);
+
+  const colExec = el('div', 'print-col-exec');
+  colExec.appendChild(el('h2', null, 'Execução'));
+  const table = el('table', 'print-tabela');
+  const thead = el('thead');
+  const headRow = el('tr');
+  headRow.appendChild(el('th', null, 'Linha'));
+  headRow.appendChild(el('th', 'print-col-explicacao', 'Explicação'));
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+  const tbody = el('tbody');
+  for (const step of currentSteps) {
+    if (step.isInitial) continue;
+    const tr = el('tr');
+    tr.appendChild(el('td', 'print-col-linha', step.line != null ? String(step.line) : '-'));
+    tr.appendChild(el('td', 'print-col-explicacao', step.explanation || ''));
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  colExec.appendChild(table);
+  lado.appendChild(colExec);
+
+  printView.appendChild(lado);
+
+  // Variáveis: mesma lógica da interface — colunas, valores empilhados, antigos riscados
+  printView.appendChild(el('h2', null, 'Variáveis'));
+  const varsWrap = el('div', 'print-variaveis');
 
   const varNames = [];
   const seen = new Set();
@@ -339,30 +367,28 @@ function buildPrintView() {
     }
   }
 
-  const table = el('table', 'print-tabela');
-  const thead = el('thead');
-  const headRow = el('tr');
-  headRow.appendChild(el('th', null, 'Linha'));
-  for (const name of varNames) headRow.appendChild(el('th', null, name));
-  headRow.appendChild(el('th', 'print-col-explicacao', 'Explicação'));
-  thead.appendChild(headRow);
-  table.appendChild(thead);
-
-  const tbody = el('tbody');
-  currentSteps.forEach((step, si) => {
-    if (step.isInitial) return;
-    const tr = el('tr');
-    tr.appendChild(el('td', 'print-col-linha', step.line != null ? String(step.line) : '-'));
-    for (const name of varNames) {
-      // Show value only on the step where it changed (classic paper trace)
-      const changed = step.changedVars.includes(name);
-      tr.appendChild(el('td', null, changed ? printDisplayVal(step.variables[name]) : ''));
+  for (const name of varNames) {
+    const history = [];
+    for (const step of currentSteps) {
+      const v = step.variables[name];
+      if (v === undefined) continue;
+      const vs = JSON.stringify(v);
+      if (history.length === 0 || JSON.stringify(history[history.length - 1]) !== vs) {
+        history.push(v);
+      }
     }
-    tr.appendChild(el('td', 'print-col-explicacao', step.explanation || ''));
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-  printView.appendChild(table);
+    if (history.length === 0) continue;
+
+    const col = el('div', 'print-var-column');
+    col.appendChild(el('div', 'print-var-header', name));
+    history.forEach((v, hi) => {
+      const item = el('div', 'print-var-value', printDisplayVal(v));
+      if (hi < history.length - 1) item.classList.add('print-var-past');
+      col.appendChild(item);
+    });
+    varsWrap.appendChild(col);
+  }
+  printView.appendChild(varsWrap);
 
   // Tela (estado do último passo)
   printView.appendChild(el('h2', null, 'Tela'));
