@@ -68,6 +68,7 @@ export class Editor {
   #view;
   #errorItems = [];
   #updateCb = null;
+  #cursorCb = null;
   #setErrorDeco;
   #setErrorMsgDeco;
   #setExecDeco;
@@ -118,6 +119,7 @@ export class Editor {
 
     const updateListener = EditorView.updateListener.of(update => {
       if (update.docChanged) debouncedValidate(update.state.doc.toString());
+      if ((update.docChanged || update.selectionSet) && self.#cursorCb) self.#cursorCb();
     });
 
     this.#view = new EditorView({
@@ -144,6 +146,12 @@ export class Editor {
   }
 
   getCode() { return this.#view.state.doc.toString(); }
+
+  getCursorLine() {
+    return this.#view.state.doc.lineAt(this.#view.state.selection.main.head).number;
+  }
+
+  onCursorChange(cb) { this.#cursorCb = cb; }
 
   setCode(src) {
     this.#view.dispatch({

@@ -75,6 +75,7 @@ export class ProximosPassos {
   #editor;
   #listaEl;
   #formEl;
+  #btnSenao = null;
 
   constructor(listaEl, formEl, editor) {
     this.#editor = editor;
@@ -87,7 +88,37 @@ export class ProximosPassos {
       btn.textContent = acao.rotulo;
       btn.addEventListener('click', () => this.#abrirForm(acao));
       listaEl.appendChild(btn);
+      if (acao.id === 'senao') this.#btnSenao = btn;
     }
+
+    editor.onCursorChange(() => this.#atualizarVisibilidade());
+    this.#atualizarVisibilidade();
+  }
+
+  #atualizarVisibilidade() {
+    if (this.#btnSenao) {
+      this.#btnSenao.classList.toggle('hidden', !this.#temCondicionalAlinhada());
+    }
+  }
+
+  // True when inserting else: at the current position would pair with a
+  // preceding if/elif at the target indent level
+  #temCondicionalAlinhada() {
+    const lines = this.#editor.getCode().split('\n');
+    const curIdx = this.#editor.getCursorLine() - 1;
+    const curIndent = (lines[curIdx] || '').match(/^\s*/)[0].length;
+    const alvo = Math.max(0, curIndent - 4);
+    for (let i = curIdx - 1; i >= 0; i--) {
+      const t = lines[i];
+      if (t.trim() === '') continue;
+      const ind = t.match(/^\s*/)[0].length;
+      if (ind < alvo) return false;
+      if (ind === alvo) {
+        const s = t.trim();
+        return s.startsWith('if ') || s.startsWith('elif ');
+      }
+    }
+    return false;
   }
 
   // Variable names assigned in the code, in order of first assignment
