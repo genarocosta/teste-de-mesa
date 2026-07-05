@@ -107,6 +107,13 @@ export function execute(ast, inputs) {
 
   const CONV_NAME = { int: 'número inteiro', float: 'decimal', str: 'texto' };
   let suppressInputStep = false;
+  let lastReads = [];  // input() reads during the current assignment: { prompt, val }
+
+  function describeRead(read) {
+    return read.prompt
+      ? `A função input escreve o texto ${fmt(read.prompt)} na tela e lê o valor texto ${fmt(read.val)} do teclado.`
+      : `A função input lê o valor texto ${fmt(read.val)} do teclado.`;
+  }
 
   // True when describeAssign will narrate the input() read itself,
   // making a separate input step redundant
@@ -120,15 +127,15 @@ export function execute(ast, inputs) {
   }
 
   // Rich explanation for an assignment, describing the right-hand side
-  function describeAssign(name, node, val, consumed) {
+  function describeAssign(name, node, val, reads) {
     const assoc = `é associado à variável com nome "${name}"`;
     if (node.type === 'Call' && node.name === 'input') {
-      return `A função input lê o valor texto ${fmt(consumed[0])} do teclado. Esse valor ${assoc}.`;
+      return `${describeRead(reads[0])} Esse valor ${assoc}.`;
     }
     if (node.type === 'Call' && CONV_NAME[node.name]) {
       const arg = node.args[0];
-      if (arg && arg.type === 'Call' && arg.name === 'input' && consumed.length > 0) {
-        return `A função input lê o valor texto ${fmt(consumed[0])} do teclado. ` +
+      if (arg && arg.type === 'Call' && arg.name === 'input' && reads.length > 0) {
+        return `${describeRead(reads[0])} ` +
           `Esse valor é convertido em ${CONV_NAME[node.name]} pela função ${node.name} ` +
           `e o resultado dessa conversão ${assoc}.`;
       }
@@ -251,7 +258,8 @@ export function execute(ast, inputs) {
             if (prompt) screen += prompt;
             const val = inputs[inputIdx++];
             screen += val + '\n';
-            if (!suppressInputStep) addStep(ln, [], `A função input lê o valor texto ${fmt(val)} do teclado.`);
+            lastReads.push({ prompt, val });
+            if (!suppressInputStep) addStep(ln, [], describeRead({ prompt, val }));
             return val;
           }
           case 'int': {
@@ -284,19 +292,18 @@ export function execute(ast, inputs) {
 
     switch (stmt.type) {
       case 'Assign': {
-        const inputsBefore = inputIdx;
         let val;
         suppressInputStep = assignDescribesInput(stmt.value);
+        lastReads = [];
         try { val = evalExpr(stmt.value, stmt.line); }
         catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
         finally { suppressInputStep = false; }
         if (stopped) return;
 
-        const consumed = inputs.slice(inputsBefore, inputIdx);
         const prevVal = JSON.stringify(vars[stmt.name]);
         vars[stmt.name] = val;
         const changed = JSON.stringify(val) !== prevVal ? [stmt.name] : [];
-        addStep(stmt.line, changed, describeAssign(stmt.name, stmt.value, val, consumed));
+        addStep(stmt.line, changed, describeAssign(stmt.name, stmt.value, val, lastReads));
         break;
       }
 
