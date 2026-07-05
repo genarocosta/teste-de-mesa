@@ -24,6 +24,14 @@ export class Teclado {
       wrapper.remove();
     });
 
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || input.value.trim() === '') return;
+      const idx = this.#items.findIndex(item => item.input === input);
+      const next = this.#items[idx + 1];
+      if (next) next.input.focus();
+      else this.addItem();
+    });
+
     wrapper.appendChild(input);
     wrapper.appendChild(btnRemove);
     this.#listEl.appendChild(wrapper);
