@@ -402,5 +402,55 @@ button {
 .exemplo-card-titulo { font-weight: 600; }
 .exemplo-card-entradas { font-size: 11px; color: #64748b; margin-top: 3px; }
 
+/* IMPRESSÃO */
+#btn-imprimir { background: #7c3aed; color: white; }
+#btn-imprimir:hover { background: #8b5cf6; }
+#print-view { display: none; }
+
+@media print {
+  body > *:not(#print-view) { display: none !important; }
+  body { display: block; height: auto; overflow: visible; background: white; }
+  #print-view {
+    display: block;
+    padding: 0;
+    font-size: 12px;
+    color: #000;
+  }
+  .print-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .print-header h1 { font-size: 18px; }
+  .print-versao { font-family: monospace; font-size: 10px; color: #666; }
+  #print-view h2 {
+    font-size: 13px;
+    margin: 14px 0 6px;
+    border-bottom: 1px solid #999;
+    padding-bottom: 2px;
+  }
+  .print-codigo, .print-tela {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .print-tela { border: 1px solid #999; padding: 6px 8px; }
+  .print-entradas { font-family: monospace; font-size: 12px; }
+  .print-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .print-tabela th, .print-tabela td {
+    border: 1px solid #999;
+    padding: 3px 6px;
+    text-align: center;
+    font-family: monospace;
+  }
+  .print-tabela th { background: #eee; font-family: system-ui, sans-serif; }
+  .print-tabela td.print-col-explicacao, .print-tabela th.print-col-explicacao {
+    text-align: left;
+    font-family: system-ui, sans-serif;
+  }
+  .print-tabela tr { page-break-inside: avoid; }
+}
+
 /* UTILITIES */
 .hidden { display: none !important; }

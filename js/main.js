@@ -27,6 +27,8 @@ const btnAjuda           = document.getElementById('btn-ajuda');
 const overlayAjuda       = document.getElementById('overlay-ajuda');
 const btnFecharAjuda     = document.getElementById('btn-fechar-ajuda');
 const btnCompartilhar    = document.getElementById('btn-compartilhar');
+const btnImprimir        = document.getElementById('btn-imprimir');
+const printView          = document.getElementById('print-view');
 
 // Editor (edit mode)
 const editor = new Editor(document.getElementById('editor-container'));
@@ -115,6 +117,7 @@ function enterExecMode(code, initialStep = 0) {
   controlesExec.classList.remove('hidden');
   btnExecutar.classList.add('hidden');
   btnEditar.classList.remove('hidden');
+  btnImprimir.classList.remove('hidden');
 
   // Mount read-only editor in exec container
   const execEditorEl = document.getElementById('exec-editor-container');
@@ -179,6 +182,7 @@ btnEditar.addEventListener('click', () => {
   controlesExec.classList.add('hidden');
   btnExecutar.classList.remove('hidden');
   btnEditar.classList.add('hidden');
+  btnImprimir.classList.add('hidden');
 
   // Destroy exec editor
   const execEditorEl = document.getElementById('exec-editor-container');
@@ -262,6 +266,7 @@ function loadExemplo(ex) {
     controlesExec.classList.add('hidden');
     btnExecutar.classList.remove('hidden');
     btnEditar.classList.add('hidden');
+    btnImprimir.classList.add('hidden');
     currentSteps = [];
     currentInputValues = [];
   }
@@ -281,6 +286,93 @@ btnAjuda.addEventListener('click', () => overlayAjuda.classList.remove('hidden')
 btnFecharAjuda.addEventListener('click', () => overlayAjuda.classList.add('hidden'));
 overlayAjuda.addEventListener('click', e => {
   if (e.target === overlayAjuda) overlayAjuda.classList.add('hidden');
+});
+
+// ── Imprimir ──────────────────────────────────────────
+
+function printDisplayVal(v) {
+  if (typeof v === 'string') return `"${v}"`;
+  if (typeof v === 'boolean') return v ? 'True' : 'False';
+  if (v === null) return 'None';
+  return String(v);
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function buildPrintView() {
+  printView.innerHTML = '';
+  const lastIdx = currentSteps.length - 1;
+
+  const header = el('div', 'print-header');
+  header.appendChild(el('h1', null, 'Teste de Mesa'));
+  header.appendChild(el('span', 'print-versao', VERSION));
+  printView.appendChild(header);
+
+  // Código
+  printView.appendChild(el('h2', null, 'Código'));
+  const code = editor.getCode();
+  const pre = el('pre', 'print-codigo');
+  code.split('\n').forEach((lineText, i) => {
+    pre.appendChild(el('div', null, `${String(i + 1).padStart(2)} | ${lineText}`));
+  });
+  printView.appendChild(pre);
+
+  // Entradas do teclado
+  if (currentInputValues.length > 0) {
+    printView.appendChild(el('h2', null, 'Teclado'));
+    printView.appendChild(el('div', 'print-entradas', currentInputValues.join('   ')));
+  }
+
+  // Tabela do teste de mesa: uma linha por passo, explicação ao lado da linha
+  printView.appendChild(el('h2', null, 'Execução'));
+
+  const varNames = [];
+  const seen = new Set();
+  for (const step of currentSteps) {
+    for (const name of step.changedVars) {
+      if (name !== 'Linha' && !seen.has(name)) { seen.add(name); varNames.push(name); }
+    }
+  }
+
+  const table = el('table', 'print-tabela');
+  const thead = el('thead');
+  const headRow = el('tr');
+  headRow.appendChild(el('th', null, 'Linha'));
+  for (const name of varNames) headRow.appendChild(el('th', null, name));
+  headRow.appendChild(el('th', 'print-col-explicacao', 'Explicação'));
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = el('tbody');
+  currentSteps.forEach((step, si) => {
+    if (step.isInitial) return;
+    const tr = el('tr');
+    tr.appendChild(el('td', 'print-col-linha', step.line != null ? String(step.line) : '-'));
+    for (const name of varNames) {
+      // Show value only on the step where it changed (classic paper trace)
+      const changed = step.changedVars.includes(name);
+      tr.appendChild(el('td', null, changed ? printDisplayVal(step.variables[name]) : ''));
+    }
+    tr.appendChild(el('td', 'print-col-explicacao', step.explanation || ''));
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  printView.appendChild(table);
+
+  // Tela (estado do último passo)
+  printView.appendChild(el('h2', null, 'Tela'));
+  printView.appendChild(el('pre', 'print-tela', currentSteps[lastIdx].screenOutput || ''));
+}
+
+btnImprimir.addEventListener('click', () => {
+  if (currentSteps.length === 0) return;
+  buildPrintView();
+  window.print();
 });
 
 // ── Compartilhar ──────────────────────────────────────
