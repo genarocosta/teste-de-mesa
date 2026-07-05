@@ -8,7 +8,7 @@ export class Controls {
   #stepCb = null;
   #steps = [];
 
-  constructor(sliderEl, prevBtn, nextBtn, explicacaoEl) {
+  constructor(sliderEl, prevBtn, nextBtn, explicacaoEl, firstBtn, lastBtn) {
     this.#slider = sliderEl;
     this.#prevBtn = prevBtn;
     this.#nextBtn = nextBtn;
@@ -23,6 +23,8 @@ export class Controls {
       const v = Math.min(this.#steps.length - 1, parseInt(this.#slider.value, 10) + 1);
       this.setIdx(v);
     });
+    if (firstBtn) firstBtn.addEventListener('click', () => this.setIdx(0));
+    if (lastBtn)  lastBtn.addEventListener('click', () => this.setIdx(Math.max(0, this.#steps.length - 1)));
   }
 
   setSteps(steps) {

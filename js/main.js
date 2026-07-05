@@ -59,7 +59,9 @@ const controls = new Controls(
   document.getElementById('slider-steps'),
   document.getElementById('btn-prev'),
   document.getElementById('btn-next'),
-  document.getElementById('explicacao-texto')
+  document.getElementById('explicacao-texto'),
+  document.getElementById('btn-first'),
+  document.getElementById('btn-last')
 );
 
 // State
