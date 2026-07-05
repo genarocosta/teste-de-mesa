@@ -48,11 +48,6 @@ function errorMsgDeco(view, items) {
   return Decoration.set(ranges);
 }
 
-function debounce(fn, ms) {
-  let t;
-  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
-}
-
 function validateCode(code) {
   try {
     const tokens = tokenize(code);
@@ -110,15 +105,16 @@ export class Editor {
     this.#readonlyComp    = readonlyComp;
 
     const self = this;
-    const debouncedValidate = debounce((code) => {
-      const errItems = validateCode(code);
-      self.#errorItems = errItems;
-      self.setErrorLines(errItems);
-      if (self.#updateCb) self.#updateCb(code, errItems.length > 0);
-    }, 300);
-
+    // Errors only show when the user clicks Executar (via validate());
+    // editing clears any previous error marks
     const updateListener = EditorView.updateListener.of(update => {
-      if (update.docChanged) debouncedValidate(update.state.doc.toString());
+      if (update.docChanged) {
+        if (self.#errorItems.length) {
+          self.#errorItems = [];
+          self.setErrorLines([]);
+        }
+        if (self.#updateCb) self.#updateCb(update.state.doc.toString(), false);
+      }
       if ((update.docChanged || update.selectionSet) && self.#cursorCb) self.#cursorCb();
     });
 
@@ -146,6 +142,14 @@ export class Editor {
   }
 
   getCode() { return this.#view.state.doc.toString(); }
+
+  // Validate now and show error marks; returns the error items
+  validate() {
+    const errItems = validateCode(this.getCode());
+    this.#errorItems = errItems;
+    this.setErrorLines(errItems);
+    return errItems;
+  }
 
   getCursorLine() {
     return this.#view.state.doc.lineAt(this.#view.state.selection.main.head).number;

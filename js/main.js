@@ -79,7 +79,7 @@ btnAddEntrada.addEventListener('click', () => teclado.addItem());
 // ── Execute ───────────────────────────────────────────
 
 btnExecutar.addEventListener('click', () => {
-  if (editor.hasErrors()) return;
+  if (editor.validate().length > 0) return;  // error marks now visible
 
   const code = editor.getCode().trim();
   if (!code) return;
