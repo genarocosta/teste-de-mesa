@@ -45,7 +45,7 @@ const ACOES = [
   },
   {
     id: 'condicionar',
-    rotulo: 'Condicionar a execução se uma expressão é verdadeira',
+    rotulo: 'Condicionar a execução de um bloco de comandos se uma expressão é verdadeira',
     campos: [
       { nome: 'cond', rotulo: 'Condição', tipo: 'texto', placeholder: 'Ex.: media >= 7' },
     ],
