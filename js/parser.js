@@ -11,6 +11,14 @@ export class ParseError extends Error {
 
 const BUILTINS = new Set(['print', 'input', 'int', 'float', 'str']);
 
+// Rewrite line numbers of a sub-parsed AST (f-string exprs restart at line 1)
+function fixLines(node, line) {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) { node.forEach(n => fixLines(n, line)); return; }
+  if ('line' in node) node.line = line;
+  for (const v of Object.values(node)) fixLines(v, line);
+}
+
 function createParser(tokens) {
   let pos = 0;
 
@@ -210,8 +218,15 @@ function createParser(tokens) {
       advance();
       const parts = t.parts.map(p => {
         if (p.kind === 'lit') return { kind: 'lit', value: p.value };
-        const subToks = tokenize(p.src.trim());
-        return { kind: 'expr', ast: createParser(subToks).parseExpr(), spec: p.spec || null };
+        // Sub-parse restarts line counting at 1 — re-attribute errors to the f-string's line
+        try {
+          const subToks = tokenize(p.src.trim());
+          const ast = createParser(subToks).parseExpr();
+          fixLines(ast, t.line);
+          return { kind: 'expr', ast, spec: p.spec || null };
+        } catch (e) {
+          throw new ParseError(`F-string: ${e.message}`, t.line);
+        }
       });
       return { type: 'FString', parts, line: t.line };
     }
