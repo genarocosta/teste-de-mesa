@@ -44,6 +44,23 @@ const ACOES = [
     gerar: d => `${d.var} = ${d.expr}`,
   },
   {
+    id: 'condicionar',
+    rotulo: 'Condicionar a execução se uma expressão é verdadeira',
+    campos: [
+      { nome: 'cond', rotulo: 'Condição', tipo: 'texto', placeholder: 'Ex.: media >= 7' },
+    ],
+    gerar: d => `if ${d.cond}:`,
+    nextIndent: 4,
+  },
+  {
+    id: 'senao',
+    rotulo: 'Caso contrário à condição anterior, realizar alguma operação',
+    campos: [],
+    gerar: () => 'else:',
+    nextIndent: 4,
+    dedent: 4,
+  },
+  {
     id: 'repetir',
     rotulo: 'Repetir enquanto uma condição for verdadeira',
     campos: [
@@ -85,6 +102,11 @@ export class ProximosPassos {
   }
 
   #abrirForm(acao) {
+    // Actions with no fields insert straight away
+    if (acao.campos.length === 0) {
+      this.#editor.insertLine(acao.gerar({}), acao.nextIndent || 0, acao.dedent || 0);
+      return;
+    }
     const form = this.#formEl;
     form.innerHTML = '';
     form.classList.remove('hidden');
@@ -138,7 +160,7 @@ export class ProximosPassos {
         // prompt keeps trailing spaces ("Nota 1: "); other fields are trimmed
         dados[campo.nome] = campo.nome === 'prompt' ? raw : raw.trim();
       }
-      this.#editor.insertLine(acao.gerar(dados), acao.nextIndent || 0);
+      this.#editor.insertLine(acao.gerar(dados), acao.nextIndent || 0, acao.dedent || 0);
       this.#fecharForm();
     });
 

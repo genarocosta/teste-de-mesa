@@ -152,12 +152,13 @@ export class Editor {
   }
 
   // Insert a code line at the current line (replacing it if blank, or below it
-  // otherwise), keeping its indentation. Leaves the cursor on a fresh next
-  // line indented by the current indent + nextIndent extra spaces.
-  insertLine(text, nextIndent = 0) {
+  // otherwise), keeping its indentation minus dedent spaces (for else:).
+  // Leaves the cursor on a fresh next line indented by indent + nextIndent.
+  insertLine(text, nextIndent = 0, dedent = 0) {
     const state = this.#view.state;
     const cur = state.doc.lineAt(state.selection.main.head);
-    const indent = cur.text.match(/^\s*/)[0];
+    let indent = cur.text.match(/^\s*/)[0];
+    if (dedent > 0) indent = indent.slice(0, Math.max(0, indent.length - dedent));
     const lineText = indent + text;
     const nextLineText = indent + ' '.repeat(nextIndent);
 
