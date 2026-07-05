@@ -21,6 +21,7 @@ export class Memoria {
 
     const currentStep = steps[currentIdx];
     const changedNow = new Set(currentStep.changedVars);
+    const readNow = new Set(currentStep.readVars || []);
 
     // Collect all variable names in order of first appearance up to currentIdx
     const seen = new Set();
@@ -64,6 +65,8 @@ export class Memoria {
           div.classList.add('past');
         } else if (changedNow.has(name)) {
           div.classList.add('current-changed');
+        } else if (readNow.has(name)) {
+          div.classList.add('current-read');
         }
         col.appendChild(div);
       });

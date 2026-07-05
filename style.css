@@ -158,6 +158,9 @@ button {
 .var-value.current-changed {
   background: #fef9c3;
 }
+.var-value.current-read {
+  background: #bbf7d0;
+}
 
 /* TELA */
 #tela-container {

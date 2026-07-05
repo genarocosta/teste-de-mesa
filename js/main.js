@@ -346,7 +346,10 @@ function buildPrintView() {
     if (step.isInitial) continue;
     const tr = el('tr');
     tr.appendChild(el('td', 'print-col-linha', step.line != null ? String(step.line) : '-'));
-    tr.appendChild(el('td', 'print-col-explicacao', step.explanation || ''));
+    const tdExp = el('td', 'print-col-explicacao');
+    if (step.explanationHtml) tdExp.innerHTML = step.explanationHtml;  // escaped in the executor
+    else tdExp.textContent = step.explanation || '';
+    tr.appendChild(tdExp);
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);

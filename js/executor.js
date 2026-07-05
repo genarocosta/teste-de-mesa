@@ -24,7 +24,7 @@ export function execute(ast, inputs) {
     return JSON.stringify(copy);
   }
 
-  function addStep(line, changedVars, explanation, errorMsg = null) {
+  function addStep(line, changedVars, explanation, errorMsg = null, opts = {}) {
     vars.Linha = line;
     steps.push({
       line,
@@ -33,10 +33,16 @@ export function execute(ast, inputs) {
       inputsConsumed: inputIdx,
       screenOutput: screen,
       explanation,
+      explanationHtml: opts.html || null,
+      readVars: opts.readVars || [],
       error: errorMsg !== null,
       errorMessage: errorMsg || ''
     });
     if (errorMsg) stopped = true;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   // Display value for explanation text (strings get quotes)
@@ -109,6 +115,53 @@ export function execute(ast, inputs) {
   let suppressInputStep = false;
   let lastReads = [];  // input() reads during the current assignment: { prompt, val }
 
+  let trackedReads = null;  // Set of variable names read while evaluating an assignment RHS
+
+  const PREC = { 'or': 1, 'and': 2, '==': 4, '!=': 4, '<': 4, '>': 4, '<=': 4, '>=': 4,
+                 '+': 5, '-': 5, '*': 6, '/': 6, '//': 6, '%': 6, '**': 7 };
+
+  // Rebuild expression source from the AST with variable values substituted in
+  function exprToStr(node) {
+    switch (node.type) {
+      case 'Num':   return toStr(node.value);
+      case 'Str':   return `"${node.value}"`;
+      case 'Bool':  return node.value ? 'True' : 'False';
+      case 'Ident': return fmt(vars[node.name]);
+      case 'UnaryOp': {
+        const inner = exprToStr(node.operand);
+        return node.op === 'not' ? `not ${inner}` : `${node.op}${inner}`;
+      }
+      case 'BinOp': {
+        const p = PREC[node.op] || 0;
+        const wrap = (child) => {
+          const s = exprToStr(child);
+          return (child.type === 'BinOp' && (PREC[child.op] || 0) < p) ? `(${s})` : s;
+        };
+        const op = (node.op === 'and' || node.op === 'or') ? ` ${node.op} ` : ` ${node.op} `;
+        return `${wrap(node.left)}${op}${wrap(node.right)}`;
+      }
+      case 'Call':  return `${node.name}(${node.args.map(exprToStr).join(', ')})`;
+      case 'Tuple': return `(${node.items.map(exprToStr).join(', ')})`;
+      case 'FString': {
+        const inner = node.parts.map(p =>
+          p.kind === 'lit' ? p.value : `{${exprToStr(p.ast)}${p.spec ? ':' + p.spec : ''}}`
+        ).join('');
+        return `f"${inner}"`;
+      }
+    }
+    return '?';
+  }
+
+  function exprKind(node) {
+    if (node.type === 'BinOp') {
+      if (['+', '-', '*', '/', '//', '%', '**'].includes(node.op)) return 'aritmética ';
+      if (['==', '!=', '<', '>', '<=', '>='].includes(node.op)) return 'de comparação ';
+      if (node.op === 'and' || node.op === 'or') return 'lógica ';
+    }
+    if (node.type === 'UnaryOp') return node.op === 'not' ? 'lógica ' : 'aritmética ';
+    return '';
+  }
+
   function describeRead(read) {
     return read.prompt
       ? `A função input escreve o texto ${fmt(read.prompt)} na tela e lê o valor texto ${fmt(read.val)} do teclado.`
@@ -148,7 +201,12 @@ export function execute(ast, inputs) {
     if (node.type === 'Ident') {
       return `O valor da variável ${node.name} (${fmt(val)}) ${assoc}.`;
     }
-    return `A expressão é avaliada resultando em ${fmt(val)}. Esse valor ${assoc}.`;
+    const kind = exprKind(node);
+    const src = exprToStr(node);
+    return {
+      text: `A expressão ${kind}${src} é avaliada resultando no valor ${fmt(val)}. Esse valor ${assoc}.`,
+      html: `A expressão ${kind}<b>${esc(src)}</b> é avaliada resultando no valor ${esc(fmt(val))}. Esse valor ${esc(assoc)}.`,
+    };
   }
 
   function evalExpr(node, stmtLine) {
@@ -162,6 +220,7 @@ export function execute(ast, inputs) {
 
       case 'Ident': {
         if (!(node.name in vars)) throw new RuntimeError(`Variável '${node.name}' não foi definida`, ln);
+        if (trackedReads) trackedReads.add(node.name);
         return vars[node.name];
       }
 
@@ -295,15 +354,24 @@ export function execute(ast, inputs) {
         let val;
         suppressInputStep = assignDescribesInput(stmt.value);
         lastReads = [];
+        trackedReads = new Set();
         try { val = evalExpr(stmt.value, stmt.line); }
-        catch(e) { addStep(stmt.line, [], e.message, e.message); return; }
+        catch(e) { addStep(stmt.line, [], e.message, e.message); trackedReads = null; return; }
         finally { suppressInputStep = false; }
-        if (stopped) return;
+        if (stopped) { trackedReads = null; return; }
+
+        const readVars = Array.from(trackedReads);
+        trackedReads = null;
+
+        // Describe BEFORE mutating so x = x + 1 shows the old value
+        const desc = describeAssign(stmt.name, stmt.value, val, lastReads);
+        const text = typeof desc === 'string' ? desc : desc.text;
+        const html = typeof desc === 'string' ? null : desc.html;
 
         const prevVal = JSON.stringify(vars[stmt.name]);
         vars[stmt.name] = val;
         const changed = JSON.stringify(val) !== prevVal ? [stmt.name] : [];
-        addStep(stmt.line, changed, describeAssign(stmt.name, stmt.value, val, lastReads));
+        addStep(stmt.line, changed, text, null, { html, readVars });
         break;
       }
 

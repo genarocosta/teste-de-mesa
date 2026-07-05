@@ -56,6 +56,12 @@ export class Controls {
     if (step.error) {
       this.#explicacaoEl.textContent = prefix + step.errorMessage;
       this.#explicacaoEl.style.color = '#dc2626';
+    } else if (step.explanationHtml) {
+      this.#explicacaoEl.textContent = prefix;
+      const span = document.createElement('span');
+      span.innerHTML = step.explanationHtml;  // built with escaped values in the executor
+      this.#explicacaoEl.appendChild(span);
+      this.#explicacaoEl.style.color = '';
     } else {
       this.#explicacaoEl.textContent = prefix + step.explanation;
       this.#explicacaoEl.style.color = '';
