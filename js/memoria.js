@@ -30,7 +30,8 @@ export class Memoria {
     seen.add('Linha');
     orderedNames.push('Linha');
     for (let si = 0; si <= currentIdx; si++) {
-      for (const name of steps[si].changedVars) {
+      // variables (not changedVars): literal assignments don't highlight but must still appear
+      for (const name of Object.keys(steps[si].variables)) {
         if (!seen.has(name)) { seen.add(name); orderedNames.push(name); }
       }
     }

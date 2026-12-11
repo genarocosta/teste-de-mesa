@@ -375,7 +375,7 @@ function buildPrintView() {
   const varNames = [];
   const seen = new Set();
   for (const step of currentSteps) {
-    for (const name of step.changedVars) {
+    for (const name of Object.keys(step.variables)) {
       if (name !== 'Linha' && !seen.has(name)) { seen.add(name); varNames.push(name); }
     }
   }

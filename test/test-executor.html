@@ -18,12 +18,15 @@ runTests([
     assert(steps.length > 0, 'sem steps');
     const last = steps[steps.length - 1];
     assertEqual(last.variables.x, 5);
-    assert(last.changedVars.includes('x'), 'x não em changedVars');
+    // literal não destaca (fora de changedVars), mas precisa existir em variables no step da atribuição
+    assert('x' in steps[1].variables, 'x ausente no step da atribuição');
+    assert(!steps[1].changedVars.includes('x'), 'literal não deveria destacar');
   }],
   ['Linha sempre presente', () => {
     const steps = run('x = 1');
     assert('Linha' in steps[0].variables, 'Linha ausente');
-    assertEqual(steps[0].variables.Linha, 1);
+    assertEqual(steps[0].variables.Linha, null); // step inicial: nenhuma linha executada
+    assertEqual(steps[1].variables.Linha, 1);
   }],
   ['print gera step e atualiza screenOutput', () => {
     const steps = run('print("ola")');
