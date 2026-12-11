@@ -9,9 +9,9 @@ const TIPOS = [
 const ACOES = [
   {
     id: 'ler',
-    rotulo: 'Ler um valor do teclado para uma variável existente',
+    rotulo: 'Ler um valor do teclado e atribuir a uma variável',
     campos: [
-      { nome: 'var', rotulo: 'Variável', tipo: 'var' },
+      { nome: 'var', rotulo: 'Variável', tipo: 'varOuNova' },
       { nome: 'prompt', rotulo: 'Texto exibido antes de ler (opcional)', tipo: 'texto', placeholder: 'Ex.: Nota 1: ' },
     ],
     gerar: d => `${d.var} = input(${d.prompt ? JSON.stringify(d.prompt) : ''})`,
@@ -202,6 +202,27 @@ export class ProximosPassos {
         if (input.options.length === 0) {
           input.appendChild(new Option('— nenhuma variável no código —', ''));
         }
+      } else if (campo.tipo === 'varOuNova') {
+        // Existing variable from the select, or a new name typed in the text box
+        const sel = document.createElement('select');
+        for (const nome of this.#variaveis()) sel.appendChild(new Option(nome, nome));
+        sel.appendChild(new Option('➕ Nova variável…', ''));
+        const txt = document.createElement('input');
+        txt.type = 'text';
+        txt.placeholder = 'Nome da nova variável (ex.: nota)';
+        const sync = () => txt.classList.toggle('hidden', sel.value !== '');
+        sel.addEventListener('change', () => { sync(); if (sel.value === '') txt.focus(); });
+        sync();
+        if (sel.options.length === 1) sel.classList.add('hidden');  // no variables yet: just ask the name
+        label.appendChild(sel);
+        label.appendChild(txt);
+        form.appendChild(label);
+        inputs[campo.nome] = {
+          // invalid identifier counts as empty, so Inserir refocuses the text box
+          get value() { return sel.value || (/^[a-zA-Z_]\w*$/.test(txt.value.trim()) ? txt.value : ''); },
+          focus() { (sel.value === '' ? txt : sel).focus(); },
+        };
+        continue;
       } else if (campo.tipo === 'tipo') {
         input = document.createElement('select');
         for (const t of TIPOS) input.appendChild(new Option(t.rotulo, t.valor));
@@ -243,7 +264,7 @@ export class ProximosPassos {
     botoes.appendChild(btnCancelar);
     form.appendChild(botoes);
 
-    const first = form.querySelector('input, select');
+    const first = form.querySelector('input:not(.hidden), select:not(.hidden)');
     if (first) first.focus();
   }
 
