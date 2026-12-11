@@ -292,6 +292,7 @@ overlayExemplos.addEventListener('click', e => {
   if (e.target === overlayExemplos) overlayExemplos.classList.add('hidden');
 });
 
+document.getElementById('btn-sobre').addEventListener('click', () => document.getElementById('dialog-sobre').showModal());
 btnAjuda.addEventListener('click', () => overlayAjuda.classList.remove('hidden'));
 btnFecharAjuda.addEventListener('click', () => overlayAjuda.classList.add('hidden'));
 overlayAjuda.addEventListener('click', e => {

@@ -228,7 +228,7 @@ button {
   display: flex;
   flex-direction: column;
 }
-#tela-container h3 {
+#exec-memoria > h3, #tela-container h3 {
   font-size: 13px;
   font-weight: 600;
   padding: 6px 12px;
@@ -325,6 +325,23 @@ button {
 /* EXEMPLOS */
 #btn-exemplos { background: #334155; color: white; }
 #btn-exemplos:hover { background: #475569; }
+
+/* SOBRE */
+#btn-sobre { background: #e2e8f0; color: #475569; }
+#btn-sobre:hover { background: #cbd5e1; }
+#dialog-sobre {
+  margin: auto;
+  max-width: 440px;
+  padding: 20px;
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+#dialog-sobre::backdrop { background: rgba(0, 0, 0, 0.45); }
+#dialog-sobre h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+#dialog-sobre p { font-size: 14px; line-height: 1.5; margin-bottom: 12px; }
+#dialog-sobre form { text-align: right; }
+#dialog-sobre form button { background: #3b82f6; color: white; }
 
 /* AJUDA */
 #btn-ajuda { background: #3b82f6; color: white; padding: 6px 10px; font-weight: 700; }
